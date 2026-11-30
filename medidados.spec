@@ -2,8 +2,6 @@
 
 from PyInstaller.utils.hooks import collect_submodules
 
-block_cipher = None
-
 hiddenimports = [
     *collect_submodules('tkinterdnd2'),
     'matplotlib.backends.backend_tkagg',
@@ -29,13 +27,10 @@ a = Analysis(
     },
     runtime_hooks=[],
     excludes=[],
-    win_no_prefer_redirects=False,
-    win_private_assemblies=False,
-    cipher=block_cipher,
     noarchive=False,
 )
 
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+pyz = PYZ(a.pure, a.zipped_data)
 
 exe = EXE(
     pyz,
@@ -46,7 +41,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,
     console=False,
     icon='logo.ico',
 )
@@ -57,7 +52,6 @@ coll = COLLECT(
     a.zipfiles,
     a.datas,
     strip=False,
-    upx=True,
-    upx_exclude=[],
+    upx=False,
     name='Medidados',
 )

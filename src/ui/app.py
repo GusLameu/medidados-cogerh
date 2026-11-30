@@ -13,6 +13,7 @@ from src.services.data_processing import DataProcessingService
 from src.services.medidor_lookup import MedidorLookupService
 from src.utils.helpers import resource_path
 from src.ui.dashboard_window import DashboardWindow
+from src.ui.instructions_window import InstructionsWindow
 from src.ui.components.confirmation_dialog import ConfirmationDialog, DialogResult
 from src.core.config import COR_VAZAO, COR_FUNDO_DROP, MAPA_COLUNAS, ColumnMapping
 from src.utils.logger import get_logger
@@ -45,6 +46,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         super().__init__()
 
         self._is_closing: bool = False
+        self._instructions_window: Optional[InstructionsWindow] = None
         self.protocol("WM_DELETE_WINDOW", self.close_application)
         
         # Configurar tema
@@ -56,7 +58,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         
         # Configurar janela
         self.title("Medidados")
-        largura: int = 600
+        largura: int = 640
         altura: int = 750
         x: int = (self.winfo_screenwidth() // 2) - (largura // 2)
         y: int = (self.winfo_screenheight() // 2) - (altura // 2)
@@ -128,15 +130,39 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
             font=("Arial", 15, "bold"), 
             text_color=COR_VAZAO
         ).pack(expand=True)
+
+        # Botao de instrucoes
+        self.btn_instrucoes: ctk.CTkButton = ctk.CTkButton(
+            self,
+            text="INSTRUÇÕES DE USO",
+            command=self.abrir_instrucoes,
+            height=42,
+            width=240,
+            font=("Arial", 13, "bold"),
+            fg_color="transparent",
+            border_width=2,
+            border_color=COR_VAZAO,
+            text_color=COR_VAZAO,
+            hover_color=COR_FUNDO_DROP,
+        )
+        self.btn_instrucoes.pack(pady=20)
         
         # Rodape
         ctk.CTkLabel(
             self, 
-            text="v7.0 | Medidados\nGustavo Lopes Lameu\nGEMED", 
+            text="v11.0 | Medidados\nGustavo Lopes Lameu\nGEMED", 
             font=("Arial", 10), 
             text_color="gray"
         ).pack(side="bottom", pady=15)
     
+    def abrir_instrucoes(self) -> None:
+        """Abre a janela de instrucoes de uso ou traz para frente se ja estiver aberta."""
+        if self._instructions_window is not None and self._instructions_window.winfo_exists():
+            self._instructions_window.lift()
+            self._instructions_window.focus_force()
+            return
+        self._instructions_window = InstructionsWindow(self)
+
     def _set_processing_state(self, is_processing: bool) -> None:
         """
         Define o estado visual do botao de busca manual durante o processamento.
