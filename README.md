@@ -4,7 +4,8 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
 
 ## Funcionalidades
 
-- Leitura de arquivos de dados de medidores (CSV, XLS, XLSX).
+- Consulta direta ao banco de dados **Oracle** (`ELIPSECONSULTA`) com filtros por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`Data Inicial` / `Data Final`).
+- Leitura de arquivos locais de medidores (CSV, XLS, XLSX).
 - Identificação automática do tipo e modelo do medidor a partir do número de série.
 - Cálculo de métricas de vazão (faixas, média, acumulado).
 - Análise de qualidade de sinal e status hidráulico.
@@ -35,8 +36,9 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
     ├── core/
     │   └── config.py                  # Configurações globais (MAPA_COLUNAS, cores, modelos)
     ├── services/
+    │   ├── database.py                # Integração com banco Oracle (oracledb)
     │   ├── data_processing.py         # Carregamento, limpeza e cálculo de métricas
-    │   └── medidor_lookup.py          # Lookup de tipo/modelo via número de série
+    │   └── medidor_lookup.py          # Lookup de tipo/modelo/bacia via número de série
     ├── ui/
     │   ├── app.py                     # Janela inicial (drag and drop / seleção de arquivo)
     │   ├── dashboard_window.py        # Dashboard principal (layouts completo / simplificado)
@@ -72,7 +74,20 @@ pip install -r requirements.txt
 
 4. Garantir que o arquivo `Medidores - 2026.xlsx` esteja na raiz do projeto (mesmo nível de `main.py`).
 
-5. Executar a aplicação:
+5. Configurar o arquivo `.env` na raiz do projeto para habilitar a consulta ao banco Oracle:
+
+```env
+ORACLE_HOST=seu_host
+ORACLE_PORT=1521
+ORACLE_SERVICE_NAME=seu_service_name
+ORACLE_USER=seu_usuario
+ORACLE_PASSWORD=sua_senha
+ORACLE_SCHEMA=ELIPSECONSULTA
+# Necessário para servidores Oracle 11g ou anterior (modo Thick):
+ORACLE_CLIENT_LIB_DIR=C:\oracle\instantclient-basic-23.26.4.0.0\instantclient_23_26
+```
+
+6. Executar a aplicação:
 
 ```bash
 python main.py
