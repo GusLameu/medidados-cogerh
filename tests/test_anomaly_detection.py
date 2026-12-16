@@ -82,6 +82,47 @@ class TestAnomalyDetection(unittest.TestCase):
 
         self.assertTrue(result.empty)
 
+    def test_dynamic_threshold_small_flow_meter(self) -> None:
+        # Medidor de baixa vazão (~10 por hora); um salto de 500 deve ser detectado
+        data = pd.DataFrame({
+            "Data": pd.date_range("2026-10-01", periods=7, freq="h"),
+            "Total": [100, 110, 120, 130, 140, 640, 650],
+        })
+        dynamic_config = AnomalyConfig(positive_jump_threshold=None)
+
+        result = AnomalyDetectionService.detect(data, dynamic_config)
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result.iloc[0]["Variacao"], 500)
+        self.assertEqual(
+            result.iloc[0]["TipoAnomalia"],
+            "Aumento atípico no totalizado",
+        )
+
+    def test_dynamic_threshold_large_flow_meter(self) -> None:
+        # Medidor de alta vazão (~15.000 por hora); não deve gerar falsos positivos
+        data = pd.DataFrame({
+            "Data": pd.date_range("2026-10-01", periods=7, freq="h"),
+            "Total": [0, 15_000, 30_200, 45_000, 60_100, 75_100, 160_000],
+        })
+        dynamic_config = AnomalyConfig(positive_jump_threshold=None)
+
+        result = AnomalyDetectionService.detect(data, dynamic_config)
+
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result.iloc[0]["Variacao"], 84_900)
+
+    def test_dynamic_threshold_no_positive_variations(self) -> None:
+        data = pd.DataFrame({
+            "Data": pd.date_range("2026-10-01", periods=3, freq="h"),
+            "Total": [100, 100, 100],
+        })
+        dynamic_config = AnomalyConfig(positive_jump_threshold=None)
+
+        result = AnomalyDetectionService.detect(data, dynamic_config)
+
+        self.assertTrue(result.empty)
+
 
 if __name__ == "__main__":
     unittest.main()

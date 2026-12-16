@@ -88,10 +88,9 @@ class DashboardWindow(ctk.CTkToplevel):
         tolerance = ANOMALY_CONFIG["negative_tolerance"]
         max_interval = ANOMALY_CONFIG["max_interval_minutes"]
 
-        if threshold is None or tolerance is None:
+        if tolerance is None:
             raise ValueError(
-                "O limite de salto e a tolerância negativa "
-                "devem estar configurados."
+                "A tolerância negativa deve estar configurada."
             )
 
         self.anomaly_config: AnomalyConfig = AnomalyConfig(

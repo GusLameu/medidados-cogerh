@@ -14,18 +14,26 @@ import pandas as pd
 
 @dataclass(frozen=True)
 class AnomalyConfig:
-    """Parâmetros explícitos para a detecção."""
+    """Parâmetros explícitos para a detecção.
 
-    positive_jump_threshold: float
+    Se ``positive_jump_threshold`` for ``None``, o limite de salto positivo
+    é calculado dinamicamente a partir das variações positivas do medidor.
+    """
+
+    positive_jump_threshold: float | None = None
     negative_tolerance: float = 0.0
     max_interval_minutes: float | None = None
+    dynamic_median_multiplier: float = 3.0
+    dynamic_iqr_multiplier: float = 3.0
+    min_dynamic_threshold: float = 0.0
 
     def __post_init__(self) -> None:
-        if (
-            not isfinite(self.positive_jump_threshold)
-            or self.positive_jump_threshold <= 0
-        ):
-            raise ValueError("O limite de salto deve ser finito e positivo.")
+        if self.positive_jump_threshold is not None:
+            if (
+                not isfinite(self.positive_jump_threshold)
+                or self.positive_jump_threshold <= 0
+            ):
+                raise ValueError("O limite de salto deve ser finito e positivo.")
 
         if (
             not isfinite(self.negative_tolerance)
@@ -39,6 +47,24 @@ class AnomalyConfig:
                 or self.max_interval_minutes <= 0
             ):
                 raise ValueError("O intervalo máximo deve ser finito e positivo.")
+
+        if (
+            not isfinite(self.dynamic_median_multiplier)
+            or self.dynamic_median_multiplier <= 0
+        ):
+            raise ValueError("O multiplicador da mediana deve ser finito e positivo.")
+
+        if (
+            not isfinite(self.dynamic_iqr_multiplier)
+            or self.dynamic_iqr_multiplier < 0
+        ):
+            raise ValueError("O multiplicador do IQR deve ser finito e não negativo.")
+
+        if (
+            not isfinite(self.min_dynamic_threshold)
+            or self.min_dynamic_threshold < 0
+        ):
+            raise ValueError("O limite mínimo dinâmico deve ser finito e não negativo.")
 
 
 class AnomalyDetectionService:
@@ -122,11 +148,17 @@ class AnomalyDetectionService:
                 config.max_interval_minutes
             )
 
+        jump_threshold = cls._resolve_jump_threshold(
+            analysis=analysis,
+            positive_pair=positive_pair,
+            config=config,
+        )
+
         positive_jump = (
             positive_pair
             & analysis["TotalAnterior"].ge(0)
             & analysis["Total"].ge(0)
-            & analysis["Variacao"].gt(config.positive_jump_threshold)
+            & analysis["Variacao"].gt(jump_threshold)
         )
 
         negative_change = (
@@ -141,7 +173,7 @@ class AnomalyDetectionService:
 
         result = analysis.loc[selected].copy()
 
-        result["LimiteAplicado"] = config.positive_jump_threshold
+        result["LimiteAplicado"] = jump_threshold
         result["TipoAnomalia"] = "Aumento atípico no totalizado"
 
         result.loc[
@@ -150,6 +182,38 @@ class AnomalyDetectionService:
         ] = "Possível reset/redução"
 
         return result.loc[:, list(cls.RESULT_COLUMNS)].reset_index(drop=True)
+
+    @classmethod
+    def _resolve_jump_threshold(
+        cls,
+        analysis: pd.DataFrame,
+        positive_pair: pd.Series,
+        config: AnomalyConfig,
+    ) -> float:
+        """Retorna o limite fixo ou calcula o limite dinâmico pela série do medidor."""
+        if config.positive_jump_threshold is not None:
+            return config.positive_jump_threshold
+
+        positive_variations = analysis.loc[
+            positive_pair
+            & analysis["TotalAnterior"].ge(0)
+            & analysis["Total"].ge(0)
+            & analysis["Variacao"].gt(0),
+            "Variacao",
+        ]
+
+        if positive_variations.empty:
+            return config.min_dynamic_threshold
+
+        median_val = float(positive_variations.median())
+        q1 = float(positive_variations.quantile(0.25))
+        q3 = float(positive_variations.quantile(0.75))
+        iqr = q3 - q1
+
+        median_based = median_val * config.dynamic_median_multiplier
+        iqr_based = q3 + config.dynamic_iqr_multiplier * iqr
+
+        return max(config.min_dynamic_threshold, median_based, iqr_based)
 
     @classmethod
     def _empty_result(cls) -> pd.DataFrame:

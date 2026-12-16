@@ -71,6 +71,7 @@ class MedidorLookupService:
                 'MODELO ELETRÔNICA':   'MODELO',
                 'TIPO DE MEDIDOR':     'TIPO',
                 'LOCAL INSTALAÇÃO':    'LOCAL',
+                'BACIA HIDROGRÁFICA':  'BACIA',
             }
             self._medidores_df.rename(columns=column_rename_map, inplace=True)
             
@@ -112,3 +113,35 @@ class MedidorLookupService:
             return (tipo, modelo, local)
         
         return None
+
+    def get_bacias(self) -> list[str]:
+        """Retorna a lista ordenada de bacias hidrográficas disponíveis na planilha."""
+        if self._medidores_df is None:
+            self._load_medidores_data()
+        if "BACIA" not in self._medidores_df.columns:
+            return []
+        vals = self._medidores_df["BACIA"].dropna().astype(str).str.strip()
+        return sorted({v for v in vals if v})
+
+    def get_tipos(self, bacia: Optional[str] = None) -> list[str]:
+        """Retorna a lista ordenada de tipos de medidor, opcionalmente filtrada por bacia."""
+        df = self.filter_medidores(bacia=bacia)
+        if "TIPO" not in df.columns or df.empty:
+            return []
+        vals = df["TIPO"].dropna().astype(str).str.strip()
+        return sorted({v for v in vals if v})
+
+    def filter_medidores(
+        self,
+        bacia: Optional[str] = None,
+        tipo: Optional[str] = None,
+    ) -> pd.DataFrame:
+        """Filtra os medidores da planilha por bacia hidrográfica e/ou tipo."""
+        if self._medidores_df is None:
+            self._load_medidores_data()
+        df = self._medidores_df.copy()
+        if bacia and bacia != "Todas" and "BACIA" in df.columns:
+            df = df[df["BACIA"].astype(str).str.strip() == bacia.strip()]
+        if tipo and tipo != "Todos" and "TIPO" in df.columns:
+            df = df[df["TIPO"].astype(str).str.strip() == tipo.strip()]
+        return df

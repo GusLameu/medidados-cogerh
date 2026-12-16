@@ -178,10 +178,11 @@ MODELO_CONFIG: Dict[str, ModeloConfig] = {
         "show_status_process": False
     }
 }
-# Valores provisórios para homologação da detecção de anomalias.
-# O limite está na unidade original da coluna Total.
+# Configuração da detecção de anomalias.
+# Quando positive_jump_threshold é None, o limite é calculado dinamicamente
+# de acordo com a faixa de vazão de cada medidor.
 ANOMALY_CONFIG: dict[str, float | None] = {
-    "positive_jump_threshold": 10_000.0,
+    "positive_jump_threshold": None,
     "negative_tolerance": 0.0,
     "max_interval_minutes": None,
 }

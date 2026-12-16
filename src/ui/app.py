@@ -1,14 +1,18 @@
 """
 Modulo principal da interface grafica do usuario (GUI) para o aplicativo Medidados.
 """
+from datetime import datetime
 from typing import Any, Dict, Optional, Tuple
 import pandas as pd
 import customtkinter as ctk
+import tkinter as tk
 from tkinter import TclError, filedialog, messagebox
 from tkinterdnd2 import TkinterDnD, DND_FILES
 import threading
+import tempfile
 import os
 
+from src.services.database import fetch_medidor_data, get_medidor_serial_map
 from src.services.data_processing import DataProcessingService
 from src.services.medidor_lookup import MedidorLookupService
 from src.utils.helpers import resource_path
@@ -58,8 +62,8 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         
         # Configurar janela
         self.title("Medidados")
-        largura: int = 640
-        altura: int = 750
+        largura: int = 680
+        altura: int = 820
         x: int = (self.winfo_screenwidth() // 2) - (largura // 2)
         y: int = (self.winfo_screenheight() // 2) - (altura // 2)
         self.geometry(f"{largura}x{altura}+{x}+{y}")
@@ -81,6 +85,13 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         # Inicializar servicos
         self.medidor_lookup_service: MedidorLookupService = MedidorLookupService()
         self.data_processing_service: DataProcessingService = DataProcessingService()
+        self._oracle_serial_map: Optional[dict[str, str]] = None
+        self._medidor_opcoes_map: dict[str, str] = {}
+        self._bacia_opcoes: list[str] = ["Todas"]
+        self._medidor_opcoes: list[str] = []
+        self._selected_medidor: str = "Selecione um medidor..."
+        self._dropdown_popup: Optional[ctk.CTkToplevel] = None
+        self._populate_oracle_filters()
     
     def _create_widgets(self) -> None:
         """Cria e posiciona todos os widgets da interface."""
@@ -88,28 +99,163 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         ctk.CTkLabel(
             self, 
             text="Medidados", 
-            font=("Arial", 32, "bold"), 
+            font=("Arial", 30, "bold"), 
             text_color=COR_VAZAO
-        ).pack(pady=(50, 5))
+        ).pack(pady=(28, 2))
         
         ctk.CTkLabel(
             self, 
             text="Sistema de Analise Tecnica", 
-            font=("Arial", 14), 
-            text_color="gray"
-        ).pack(pady=(0, 40))
-        
+            font=("Arial", 13), 
+            text_color="#6B7280"
+        ).pack(pady=(0, 18))
+
+        # Card principal: Consulta ao Banco de Dados Oracle
+        self.frame_oracle: ctk.CTkFrame = ctk.CTkFrame(
+            self,
+            width=520,
+            fg_color="#FFFFFF",
+            border_width=1,
+            border_color="#D6E0EA",
+            corner_radius=12,
+        )
+        self.frame_oracle.pack(pady=(0, 14), padx=24, fill="x")
+
+        ctk.CTkLabel(
+            self.frame_oracle,
+            text="Consultar Banco de Dados (Oracle)",
+            font=("Arial", 15, "bold"),
+            text_color=COR_VAZAO,
+        ).pack(anchor="w", padx=18, pady=(14, 10))
+
+        # Linha 1: Bacia e Tipo
+        filtros_row = ctk.CTkFrame(self.frame_oracle, fg_color="transparent")
+        filtros_row.pack(fill="x", padx=18, pady=(0, 8))
+        filtros_row.grid_columnconfigure((0, 1), weight=1)
+
+        ctk.CTkLabel(
+            filtros_row, text="Bacia Hidrográfica", font=("Arial", 11, "bold"), text_color="#4B5563"
+        ).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        ctk.CTkLabel(
+            filtros_row, text="Tipo de Medidor", font=("Arial", 11, "bold"), text_color="#4B5563"
+        ).grid(row=0, column=1, sticky="w", padx=(8, 0))
+
+        self.combo_bacia = ctk.CTkComboBox(
+            filtros_row,
+            values=["Todas"],
+            height=34,
+            fg_color="#F8FAFC",
+            border_color="#CBD5E1",
+            text_color="#1E293B",
+            button_color=COR_VAZAO,
+            command=self._on_bacia_changed,
+        )
+        self.combo_bacia.set("Todas")
+        self.combo_bacia.grid(row=1, column=0, sticky="ew", padx=(0, 8), pady=(2, 0))
+        self.combo_bacia._open_dropdown_menu = lambda: self._open_scrollable_dropdown(
+            self.combo_bacia, self._bacia_opcoes, self._select_bacia
+        )
+
+        self.combo_tipo = ctk.CTkComboBox(
+            filtros_row,
+            values=["Todos"],
+            height=34,
+            fg_color="#F8FAFC",
+            border_color="#CBD5E1",
+            text_color="#1E293B",
+            button_color=COR_VAZAO,
+            command=self._on_tipo_changed,
+        )
+        self.combo_tipo.set("Todos")
+        self.combo_tipo.grid(row=1, column=1, sticky="ew", padx=(8, 0), pady=(2, 0))
+
+        # Linha 2: Medidor (dropdown rolavel com altura limitada)
+        medidor_frame = ctk.CTkFrame(self.frame_oracle, fg_color="transparent")
+        medidor_frame.pack(fill="x", padx=18, pady=(0, 8))
+
+        ctk.CTkLabel(
+            medidor_frame, text="Medidor", font=("Arial", 11, "bold"), text_color="#4B5563"
+        ).pack(anchor="w")
+
+        self.combo_medidor = ctk.CTkComboBox(
+            medidor_frame,
+            values=["Selecione um medidor..."],
+            height=34,
+            fg_color="#F8FAFC",
+            border_color="#CBD5E1",
+            text_color="#1E293B",
+            button_color=COR_VAZAO,
+        )
+        self.combo_medidor.set("Selecione um medidor...")
+        self.combo_medidor.pack(fill="x", pady=(2, 0))
+        self.combo_medidor._open_dropdown_menu = lambda: self._open_scrollable_dropdown(
+            self.combo_medidor, self._medidor_opcoes, self._select_medidor
+        )
+
+        # Linha 3: Periodo (Data Inicial e Final) + Botao Carregar
+        periodo_row = ctk.CTkFrame(self.frame_oracle, fg_color="transparent")
+        periodo_row.pack(fill="x", padx=18, pady=(0, 16))
+        periodo_row.grid_columnconfigure((0, 1), weight=1)
+        periodo_row.grid_columnconfigure(2, weight=0)
+
+        ctk.CTkLabel(
+            periodo_row, text="Data Inicial (opcional)", font=("Arial", 11, "bold"), text_color="#4B5563"
+        ).grid(row=0, column=0, sticky="w", padx=(0, 8))
+        ctk.CTkLabel(
+            periodo_row, text="Data Final (opcional)", font=("Arial", 11, "bold"), text_color="#4B5563"
+        ).grid(row=0, column=1, sticky="w", padx=(0, 10))
+
+        self.entry_data_inicio = ctk.CTkEntry(
+            periodo_row,
+            placeholder_text="DD/MM/AAAA",
+            height=36,
+            fg_color="#F8FAFC",
+            border_color="#CBD5E1",
+            text_color="#1E293B",
+        )
+        self.entry_data_inicio.grid(row=1, column=0, sticky="ew", padx=(0, 8), pady=(2, 0))
+
+        self.entry_data_fim = ctk.CTkEntry(
+            periodo_row,
+            placeholder_text="DD/MM/AAAA",
+            height=36,
+            fg_color="#F8FAFC",
+            border_color="#CBD5E1",
+            text_color="#1E293B",
+        )
+        self.entry_data_fim.grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=(2, 0))
+
+        self.btn_carregar_oracle = ctk.CTkButton(
+            periodo_row,
+            text="CARREGAR DADOS",
+            height=36,
+            width=145,
+            font=("Arial", 12, "bold"),
+            fg_color=COR_VAZAO,
+            command=self.carregar_do_oracle,
+        )
+        self.btn_carregar_oracle.grid(row=1, column=2, sticky="e", pady=(2, 0))
+
+        # Divisor sutil para carga local
+        ctk.CTkLabel(
+            self,
+            text="— ou carregue um arquivo local —",
+            font=("Arial", 11),
+            text_color="#9CA3AF",
+        ).pack(pady=(2, 8))
+
         # Botao manual
         self.btn_manual: ctk.CTkButton = ctk.CTkButton(
             self, 
             text="BUSCAR ARQUIVO MANUALMENTE", 
             command=self.run_manual, 
-            height=55, 
+            height=44, 
             width=380, 
-            font=("Arial", 14, "bold"), 
-            fg_color=COR_VAZAO
+            font=("Arial", 13, "bold"), 
+            fg_color="#475569",
+            hover_color="#334155",
         )
-        self.btn_manual.pack(pady=30)
+        self.btn_manual.pack(pady=(0, 12))
         
         # Frame de drop
         self.frame_drop: ctk.CTkFrame = ctk.CTkFrame(
@@ -193,6 +339,219 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         if filepath:
             self.processar_caminho(filepath)
     
+    def _populate_oracle_filters(self) -> None:
+        """Popula os filtros de bacia, tipo e medidor a partir da planilha."""
+        try:
+            bacias = ["Todas"] + self.medidor_lookup_service.get_bacias()
+            self._bacia_opcoes = bacias
+            self.combo_bacia.configure(values=bacias)
+            self.combo_bacia.set("Todas")
+            self._on_bacia_changed("Todas")
+        except Exception as exc:
+            logger.warning(f"Nao foi possivel carregar filtros da planilha: {exc}")
+
+    def _select_bacia(self, bacia: str) -> None:
+        """Define a bacia selecionada e atualiza os filtros dependentes."""
+        self.combo_bacia.set(bacia)
+        self._close_dropdown_on_focus_out()
+        self._on_bacia_changed(bacia)
+
+    def _on_bacia_changed(self, bacia: str) -> None:
+        """Atualiza os tipos de medidor e a lista de medidores ao trocar a bacia."""
+        tipos = ["Todos"] + self.medidor_lookup_service.get_tipos(bacia=bacia)
+        self.combo_tipo.configure(values=tipos)
+        self.combo_tipo.set("Todos")
+        self._update_medidor_options(bacia=bacia, tipo="Todos")
+
+    def _on_tipo_changed(self, tipo: str) -> None:
+        """Atualiza a lista de medidores ao trocar o tipo."""
+        self._update_medidor_options(bacia=self.combo_bacia.get(), tipo=tipo)
+
+    def _update_medidor_options(self, bacia: str, tipo: str) -> None:
+        """Preenche o combo de medidores com base nos filtros selecionados."""
+        df = self.medidor_lookup_service.filter_medidores(bacia=bacia, tipo=tipo)
+        self._medidor_opcoes_map.clear()
+        opcoes: list[str] = []
+        for _, row in df.iterrows():
+            serial = str(row.get("NUMERO_SERIE", "")).strip()
+            local = str(row.get("LOCAL", "")).strip()
+            if not serial or serial.lower() == "nan":
+                continue
+            label = f"{local} ({serial})" if local and local.lower() != "nan" else serial
+            self._medidor_opcoes_map[label] = serial
+            opcoes.append(label)
+
+        if opcoes:
+            self._medidor_opcoes = opcoes
+            self._select_medidor(opcoes[0])
+        else:
+            self._medidor_opcoes = []
+            self._select_medidor("Nenhum medidor encontrado")
+
+    def _select_medidor(self, label: str) -> None:
+        """Define o medidor selecionado e fecha o dropdown se estiver aberto."""
+        self._selected_medidor = label
+        self.combo_medidor.set(label)
+        self._close_dropdown_on_focus_out()
+
+    def _open_scrollable_dropdown(
+        self,
+        combo: ctk.CTkComboBox,
+        opcoes: list[str],
+        on_select_callback: Any,
+    ) -> None:
+        """Abre um dropdown rolável escuro com altura limitada para um CTkComboBox."""
+        if self._dropdown_popup is not None and self._dropdown_popup.winfo_exists():
+            self._dropdown_popup.destroy()
+            self._dropdown_popup = None
+            return
+
+        if not opcoes:
+            return
+
+        popup = ctk.CTkToplevel(self)
+        popup.overrideredirect(True)
+        popup.attributes("-topmost", True)
+        self._dropdown_popup = popup
+
+        x = combo.winfo_rootx()
+        y = combo.winfo_rooty() + combo.winfo_height() + 2
+        width = combo.winfo_width()
+        visible_rows = min(8, max(2, len(opcoes)))
+        height = visible_rows * 24 + 8
+        popup.geometry(f"{width}x{height}+{x}+{y}")
+
+        bg_dark = "#2B2B2B"
+        hover_bg = "#1F538D"
+
+        container = tk.Frame(popup, bg="#404040", bd=1, relief="solid", highlightthickness=0)
+        container.pack(fill="both", expand=True)
+
+        scrollbar = tk.Scrollbar(container, orient="vertical")
+        listbox = tk.Listbox(
+            container,
+            yscrollcommand=scrollbar.set,
+            bg=bg_dark,
+            fg="#FFFFFF",
+            selectbackground=hover_bg,
+            selectforeground="#FFFFFF",
+            font=("Arial", 10),
+            activestyle="none",
+            bd=0,
+            highlightthickness=0,
+            exportselection=False,
+        )
+        scrollbar.config(command=listbox.yview)
+        scrollbar.pack(side="right", fill="y")
+        listbox.pack(side="left", fill="both", expand=True, padx=4, pady=4)
+
+        listbox.insert(tk.END, *opcoes)
+
+        hovered_index: list[Optional[int]] = [None]
+
+        def on_motion(event: Any) -> None:
+            idx = listbox.nearest(event.y)
+            if idx != hovered_index[0]:
+                if hovered_index[0] is not None:
+                    listbox.itemconfig(hovered_index[0], bg=bg_dark)
+                listbox.itemconfig(idx, bg=hover_bg)
+                hovered_index[0] = idx
+
+        def on_leave(_event: Any) -> None:
+            if hovered_index[0] is not None:
+                listbox.itemconfig(hovered_index[0], bg=bg_dark)
+                hovered_index[0] = None
+
+        def on_select(_event: Any) -> None:
+            sel = listbox.curselection()
+            if sel:
+                on_select_callback(opcoes[sel[0]])
+
+        listbox.bind("<Motion>", on_motion)
+        listbox.bind("<Leave>", on_leave)
+        listbox.bind("<<ListboxSelect>>", on_select)
+        popup.bind("<FocusOut>", lambda _e: self._close_dropdown_on_focus_out())
+        listbox.focus_set()
+
+    def _close_dropdown_on_focus_out(self) -> None:
+        """Fecha o dropdown quando o foco sai do popup."""
+        if self._dropdown_popup is not None and self._dropdown_popup.winfo_exists():
+            self._dropdown_popup.destroy()
+            self._dropdown_popup = None
+
+    @staticmethod
+    def _validate_date_input(date_str: str, field_name: str) -> Optional[str]:
+        """Valida data opcional no formato DD/MM/AAAA."""
+        cleaned = date_str.strip()
+        if not cleaned:
+            return None
+        try:
+            datetime.strptime(cleaned, "%d/%m/%Y")
+            return cleaned
+        except ValueError as exc:
+            raise ValueError(
+                f"{field_name} inválida: '{cleaned}'. Use o formato DD/MM/AAAA."
+            ) from exc
+
+    def carregar_do_oracle(self) -> None:
+        """Busca os dados do medidor selecionado no Oracle e inicia a analise."""
+        selecionado = self._selected_medidor
+        serial_number = self._medidor_opcoes_map.get(selecionado)
+        if not serial_number:
+            messagebox.showwarning("Aviso", "Selecione um medidor valido para carregar.")
+            return
+
+        try:
+            start_date = self._validate_date_input(self.entry_data_inicio.get(), "Data Inicial")
+            end_date = self._validate_date_input(self.entry_data_fim.get(), "Data Final")
+        except ValueError as exc:
+            messagebox.showwarning("Data inválida", str(exc))
+            return
+
+        self._set_processing_state(True)
+
+        def tarefa_oracle() -> None:
+            try:
+                if self._oracle_serial_map is None:
+                    self._oracle_serial_map = get_medidor_serial_map()
+
+                table_name = self._oracle_serial_map.get(serial_number.strip())
+                if not table_name:
+                    raise ValueError(
+                        f"Numero de serie '{serial_number}' nao encontrado nas tabelas do Oracle."
+                    )
+
+                df_oracle = fetch_medidor_data(
+                    table_name,
+                    start_date=start_date,
+                    end_date=end_date,
+                )
+                if df_oracle.empty:
+                    raise ValueError(
+                        f"A tabela '{table_name}' nao possui registros no periodo informado."
+                    )
+
+                if "NUMEROSERIE_ATUAL" in df_oracle.columns:
+                    df_oracle["NUMEROSERIE_ATUAL"] = df_oracle["NUMEROSERIE_ATUAL"].fillna(
+                        serial_number
+                    )
+
+                temp_path = os.path.join(
+                    tempfile.gettempdir(), f"medidados_{table_name}.csv"
+                )
+                df_oracle.to_csv(temp_path, index=False, sep=";", encoding="utf-8-sig")
+                self.after(0, lambda: self.processar_caminho(temp_path))
+            except Exception as exc:
+                logger.error(f"Erro ao carregar medidor do Oracle: {exc}", exc_info=True)
+                self.after(0, lambda e=exc: self._show_oracle_error(e))
+
+        threading.Thread(target=tarefa_oracle, daemon=True).start()
+
+    def _show_oracle_error(self, exc: Exception) -> None:
+        """Restaura o estado da interface e exibe erro amigável ao usuário."""
+        self._set_processing_state(False)
+        messagebox.showerror("Erro ao carregar do Oracle", str(exc))
+
     def processar_caminho(self, path: str) -> None:
         """
         Inicia a identificacao do arquivo em uma thread separada.

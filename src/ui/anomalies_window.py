@@ -210,9 +210,20 @@ class AnomaliesWindow(ctk.CTkToplevel):
             text_color="#64748B",
         ).pack(anchor="w")
 
+        if self.config.positive_jump_threshold is not None:
+            jump_text = f"> {self.config.positive_jump_threshold:,.2f}"
+        elif (
+            not self.anomalies_df.empty
+            and "LimiteAplicado" in self.anomalies_df.columns
+        ):
+            applied_limit = float(self.anomalies_df["LimiteAplicado"].iloc[0])
+            jump_text = f"Dinâmico (> {applied_limit:,.2f})"
+        else:
+            jump_text = "Dinâmico"
+
         ctk.CTkLabel(
             right_inner,
-            text=f"Salto Positivo: > {self.config.positive_jump_threshold:,.2f}\n"
+            text=f"Salto Positivo: {jump_text}\n"
                  f"Intervalo Máx.: {interval_text}\n"
                  f"Tolerância Neg.: {self.config.negative_tolerance:,.2f}",
             font=("Segoe UI", 11),
