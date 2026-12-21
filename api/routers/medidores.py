@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from api.schemas import MedidorDataResponse, SerialMapResponse, TablesResponse
 from api.security import verify_api_key
@@ -52,14 +52,21 @@ def _dataframe_to_records(df: pd.DataFrame) -> list[dict]:
     return df_clean.to_dict(orient="records")
 
 
+def _client_ip(request: Request) -> str:
+    """Obtém o IP de origem da requisição para auditoria."""
+    return request.client.host if request.client else "unknown"
+
+
 @router.get("/tabelas", response_model=TablesResponse)
-def get_tabelas() -> TablesResponse:
+def get_tabelas(request: Request) -> TablesResponse:
     """Lista todas as tabelas de medidores disponíveis no Oracle."""
+    ip = _client_ip(request)
     try:
         tabelas = list_medidor_tables()
+        logger.info("AUDIT GET /medidores/tabelas ip=%s total=%d", ip, len(tabelas))
         return TablesResponse(tabelas=tabelas, total=len(tabelas))
     except Exception as exc:
-        logger.exception("Erro ao listar tabelas de medidores.")
+        logger.exception("Erro ao listar tabelas de medidores (ip=%s).", ip)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao consultar tabelas no Oracle: {exc}",
@@ -67,13 +74,15 @@ def get_tabelas() -> TablesResponse:
 
 
 @router.get("/seriais", response_model=SerialMapResponse)
-def get_seriais() -> SerialMapResponse:
+def get_seriais(request: Request) -> SerialMapResponse:
     """Retorna o mapeamento NUMEROSERIE_ATUAL -> TABLE_NAME."""
+    ip = _client_ip(request)
     try:
         seriais = get_medidor_serial_map()
+        logger.info("AUDIT GET /medidores/seriais ip=%s total=%d", ip, len(seriais))
         return SerialMapResponse(seriais=seriais, total=len(seriais))
     except Exception as exc:
-        logger.exception("Erro ao consultar mapa de seriais.")
+        logger.exception("Erro ao consultar mapa de seriais (ip=%s).", ip)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao consultar seriais no Oracle: {exc}",
@@ -82,12 +91,14 @@ def get_seriais() -> SerialMapResponse:
 
 @router.get("/{medidor}/dados", response_model=MedidorDataResponse)
 def get_medidor_dados(
+    request: Request,
     medidor: str,
     data_inicio: Optional[str] = Query(default=None, description="Data inicial (DD/MM/YYYY)"),
     data_fim: Optional[str] = Query(default=None, description="Data final (DD/MM/YYYY)"),
     limit: Optional[int] = Query(default=None, ge=1, description="Limite opcional de linhas"),
 ) -> MedidorDataResponse:
     """Consulta os dados de leitura de um medidor por período."""
+    ip = _client_ip(request)
     start_date = _validate_date(data_inicio, "data_inicio")
     end_date = _validate_date(data_fim, "data_fim")
 
@@ -99,18 +110,35 @@ def get_medidor_dados(
             end_date=end_date,
         )
     except ValueError as exc:
+        logger.info(
+            "AUDIT GET /medidores/%s/dados ip=%s status=404 inicio=%s fim=%s limit=%s",
+            medidor,
+            ip,
+            start_date,
+            end_date,
+            limit,
+        )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
     except Exception as exc:
-        logger.exception("Erro ao consultar dados do medidor %s.", medidor)
+        logger.exception("Erro ao consultar dados do medidor %s (ip=%s).", medidor, ip)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Erro ao consultar dados no Oracle: {exc}",
         ) from exc
 
     records = _dataframe_to_records(df)
+    logger.info(
+        "AUDIT GET /medidores/%s/dados ip=%s status=200 inicio=%s fim=%s limit=%s total=%d",
+        medidor,
+        ip,
+        start_date,
+        end_date,
+        limit,
+        len(records),
+    )
     return MedidorDataResponse(
         medidor=medidor,
         colunas=list(df.columns),
