@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solicitação de Hospedagem — API Interna Medidados V12</title>
+  <style>
+    :root {
+      --primary: #0b4f6c;
+      --primary-dark: #07364a;
+      --accent: #01baef;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #4b5563;
+      --border: #d8e1e8;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 6px 24px rgba(11, 79, 108, 0.08);
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #ffffff;
+      padding: 28px 32px;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    header .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 15px;
+      opacity: 0.92;
+    }
+
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 16px 32px;
+      background: #f0f6f9;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .meta-item strong {
+      display: block;
+      color: var(--primary);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    main {
+      padding: 28px 32px;
+    }
+
+    section {
+      margin-bottom: 28px;
+    }
+
+    section:last-child {
+      margin-bottom: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      color: var(--primary-dark);
+      border-bottom: 2px solid #e6eef3;
+      padding-bottom: 6px;
+    }
+
+    p {
+      margin: 0 0 10px 0;
+      font-size: 14.5px;
+    }
+
+    ul {
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+      font-size: 14.5px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      background: #eef3f7;
+      color: var(--primary-dark);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    pre {
+      margin: 10px 0 0 0;
+      padding: 14px 16px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 16px;
+      background: #f8fbfd;
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+    }
+
+    .arch-box {
+      flex: 1 1 200px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 6px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .arch-box strong {
+      display: block;
+      color: var(--primary-dark);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .arch-box span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .arch-arrow {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eef4f8;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .callout {
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      margin-top: 12px;
+    }
+
+    .callout-ok {
+      background: var(--ok-bg);
+      border-left: 4px solid var(--ok-border);
+    }
+
+    .callout-warn {
+      background: var(--warn-bg);
+      border-left: 4px solid var(--warn-border);
+    }
+
+    .checklist {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .checklist li {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: #fbfdfe;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .box-icon {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--primary);
+      border-radius: 3px;
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    footer {
+      padding: 16px 32px;
+      background: #f0f6f9;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .container {
+        box-shadow: none;
+        border: none;
+        border-radius: 0;
+      }
+      header {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      pre {
+        background: #f3f4f6;
+        color: #111827;
+        border: 1px solid #d1d5db;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header, .meta-bar, main, footer {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+      .arch-arrow {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="tag">Solicitação Técnica • TI / Infraestrutura</span>
+      <h1>Hospedagem da API Interna — Medidados V12</h1>
+      <p>Provisionamento de serviço FastAPI para intermediar consultas somente leitura ao Oracle (<code>ELIPSECONSULTA</code>).</p>
+    </header>
+
+    <div class="meta-bar">
+      <div class="meta-item">
+        <strong>Aplicação</strong>
+        Medidados V12 (API Interna)
+      </div>
+      <div class="meta-item">
+        <strong>Setor Solicitante</strong>
+        GEMED
+      </div>
+      <div class="meta-item">
+        <strong>Banco de Dados</strong>
+        Oracle — <code>ELIPSECONSULTA</code> (SELECT)
+      </div>
+      <div class="meta-item">
+        <strong>Repositório</strong>
+        GusLameu/medidados-cogerh (<code>main</code>)
+      </div>
+      <div class="meta-item">
+        <strong>Data da Solicitação</strong>
+        21/12/2026
+      </div>
+      <div class="meta-item">
+        <strong>Solicitante</strong>
+        Gustavo Lameu — GEMED
+      </div>
+    </div>
+
+    <main>
+      <section>
+        <h2>1. Objetivo e Arquitetura</h2>
+        <p>
+          O aplicativo desktop <strong>Medidados V12</strong> foi desacoplado do acesso direto ao Oracle. Com a nova arquitetura, apenas o servidor da API precisa de acesso à porta <code>1521</code>, credenciais do banco e Oracle Instant Client. As estações dos usuários consomem a API via rede interna/VPN com autenticação por chave (<code>X-API-Key</code>).
+        </p>
+        <div class="arch-flow">
+          <div class="arch-box">
+            <strong>Estações GEMED</strong>
+            <span>Medidados.exe<br/>Sem Oracle Client / Sem porta 1521</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">
+            <strong>Servidor Interno (TI)</strong>
+            <span>API FastAPI (Uvicorn)<br/>HTTPS / X-API-Key / Porta 8000</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">
+            <strong>Oracle</strong>
+            <span>ELIPSECONSULTA<br/>Usuário SELECT / Porta 1521</span>
+          </div>
+        </div>
+        <div class="callout callout-ok">
+          <strong>Permissão do banco:</strong> o usuário Oracle utilizado já possui acesso <strong>exclusivamente de leitura (<code>SELECT</code>)</strong> no esquema <code>ELIPSECONSULTA</code>. Não é necessário criar novo usuário.
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Requisitos do Servidor / VM</h2>
+        <ul>
+          <li><strong>Sistema operacional:</strong> Linux ou Windows Server em rede interna.</li>
+          <li><strong>Conectividade:</strong> acesso de saída liberado para a porta <code>1521</code> do servidor Oracle.</li>
+          <li><strong>Runtime:</strong> Python <strong>3.11+</strong> ou suporte a <strong>Docker</strong>.</li>
+          <li><strong>Dependências:</strong> instaláveis via <code>requirements-api.txt</code> (<code>fastapi</code>, <code>uvicorn</code>, <code>oracledb</code>, <code>pandas</code>, <code>python-dotenv</code>).</li>
+          <li><strong>Oracle Instant Client:</strong> necessário apenas se o Oracle for <strong>11g ou anterior</strong> (modo Thick, ex.: <code>instantclient_23_26</code>).</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>3. Instalação e Execução do Serviço</h2>
+        <p>Manter a API em execução contínua (via <code>systemd</code>, serviço Windows ou container Docker):</p>
+        <pre><code>git clone https://github.com/GusLameu/medidados-cogerh.git
+cd medidados-cogerh
+python -m venv .venv
+# Ativar o ambiente virtual (.venv\Scripts\activate no Windows ou source .venv/bin/activate no Linux)
+pip install -r requirements-api.txt
+uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
+        <p>
+          <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code>; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>); em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>pip install -r requirements-api.txt</code> e expor a porta <code>8000</code>.
+        </p>
+        <div class="callout callout-warn">
+          <strong>Observação sobre Docker:</strong> o repositório não inclui <code>Dockerfile</code>; caso a TI opte por container, a imagem deve ser construída com base no comando de inicialização acima, mantendo o arquivo <code>.env</code> montado/variável de ambiente no container.
+        </div>
+      </section>
+
+      <section>
+        <h2>4. Variáveis de Ambiente (<code>.env</code> do Servidor)</h2>
+        <p>As variáveis abaixo devem permanecer <strong>somente no servidor</strong> (o arquivo <code>.env</code> já está no <code>.gitignore</code>):</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Variável</th>
+              <th>Obrigatória</th>
+              <th>Descrição</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ORACLE_HOST</code></td>
+              <td>Sim</td>
+              <td>Endereço/hostname do servidor Oracle.</td>
+            </tr>
+            <tr>
+              <td><code>ORACLE_PORT</code></td>
+              <td>Sim</td>
+              <td>Porta do Oracle (padrão: <code>1521</code>).</td>
+            </tr>
+            <tr>
+              <td><code>ORACLE_SERVICE_NAME</code></td>
+              <td>Sim</td>
+              <td>Service Name da instância Oracle.</td>
+            </tr>
+            <tr>
+              <td><code>ORACLE_USER</code></td>
+              <td>Sim</td>
+              <td>Usuário Oracle existente (somente <code>SELECT</code>).</td>
+            </tr>
+            <tr>
+              <td><code>ORACLE_PASSWORD</code></td>
+              <td>Sim</td>
+              <td>Senha do usuário Oracle.</td>
+            </tr>
+            <tr>
+              <td><code>ORACLE_SCHEMA</code></td>
+              <td>Sim</td>
+              <td>Esquema das tabelas (<code>ELIPSECONSULTA</code>).</td>
+            </tr>
+            <tr>
+              <td><code>ORACLE_CLIENT_LIB_DIR</code></td>
+              <td>Opcional</td>
+              <td>Caminho do Oracle Instant Client (Oracle 11g ou anterior).</td>
+            </tr>
+            <tr>
+              <td><code>MEDIDADOS_API_KEY</code></td>
+              <td>Sim</td>
+              <td>Chave aleatória forte exigida no header <code>X-API-Key</code>.</td>
+            </tr>
+            <tr>
+              <td><code>MEDIDADOS_API_KEYS</code></td>
+              <td>Opcional</td>
+              <td>Lista separada por vírgula para rotação de chaves sem parada.</td>
+            </tr>
+            <tr>
+              <td><code>MEDIDADOS_CORS_ORIGINS</code></td>
+              <td>Opcional</td>
+              <td>Origens permitidas (deixar vazio se usado apenas pelo app desktop).</td>
+            </tr>
+            <tr>
+              <td><code>MEDIDADOS_ALLOW_NO_AUTH</code></td>
+              <td>Opcional</td>
+              <td>Desativa a autenticação apenas em desenvolvimento. <strong>Manter desabilitado em produção.</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Sugestão para gerar a chave forte no servidor:</p>
+        <pre><code>python -c "import secrets; print(secrets.token_urlsafe(32))"</code></pre>
+        <div class="callout callout-warn">
+          <strong>Política <em>fail-closed</em>:</strong> caso nem <code>MEDIDADOS_API_KEY</code> nem <code>MEDIDADOS_API_KEYS</code> sejam definidas, a API bloqueia automaticamente todas as requisições aos endpoints de medidores com erro <code>503 Service Unavailable</code>.
+        </div>
+      </section>
+
+      <section>
+        <h2>5. Endpoints e Segurança de Rede</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Autenticação</th>
+              <th>Função</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>GET /health</code></td>
+              <td>Não</td>
+              <td>Verifica status da API e conexão com o Oracle.</td>
+            </tr>
+            <tr>
+              <td><code>GET /medidores/tabelas</code></td>
+              <td><code>X-API-Key</code></td>
+              <td>Lista tabelas de medidores disponíveis.</td>
+            </tr>
+            <tr>
+              <td><code>GET /medidores/seriais</code></td>
+              <td><code>X-API-Key</code></td>
+              <td>Retorna o mapeamento número de série → tabela.</td>
+            </tr>
+            <tr>
+              <td><code>GET /medidores/{medidor}/dados</code></td>
+              <td><code>X-API-Key</code></td>
+              <td>Consulta leituras por período (<code>data_inicio</code>, <code>data_fim</code>, <code>limit</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+        <ul>
+          <li><strong>Acesso restrito à rede interna / VPN</strong> — não expor a API para a internet.</li>
+          <li><strong>HTTPS recomendado:</strong> publicar via proxy reverso interno (Nginx, IIS ou Caddy) apontando para a porta <code>8000</code>, evitando tráfego da <code>X-API-Key</code> em texto puro.</li>
+          <li><strong>Auditoria:</strong> a API já registra em log IP de origem, endpoint, medidor, período consultado, status HTTP e total de linhas retornadas.</li>
+        </ul>
+        <p><strong>Fluxos de rede necessários:</strong></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Origem</th>
+              <th>Destino</th>
+              <th>Porta</th>
+              <th>Finalidade</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Estações GEMED / VPN</td>
+              <td>Servidor da API</td>
+              <td><code>8000</code> (ou <code>443</code> via proxy HTTPS)</td>
+              <td>Consumo dos endpoints <code>/medidores/*</code>.</td>
+            </tr>
+            <tr>
+              <td>Servidor da API</td>
+              <td>Servidor Oracle</td>
+              <td><code>1521</code></td>
+              <td>Consultas <code>SELECT</code> em <code>ELIPSECONSULTA</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>Validação rápida após o deploy:</strong></p>
+        <pre><code># 1) Saúde da API (sem autenticação)
+curl http://&lt;servidor&gt;:8000/health
+
+# 2) Teste autenticado (deve listar as tabelas de medidores)
+curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" http://&lt;servidor&gt;:8000/medidores/tabelas</code></pre>
+      </section>
+
+      <section>
+        <h2>6. Entregáveis Esperados</h2>
+        <ul class="checklist">
+          <li><span class="box-icon"></span><span>URL interna final da API (ex.: <code>https://medidados-api.cogerh.local</code> ou <code>http://&lt;ip-interno&gt;:8000</code>).</span></li>
+          <li><span class="box-icon"></span><span>Confirmação de que <code>GET /health</code> retorna <code>{"status": "ok", "oracle": true}</code>.</span></li>
+          <li><span class="box-icon"></span><span>Confirmação de acessibilidade a partir das estações da rede <strong>GEMED / VPN</strong>.</span></li>
+          <li><span class="box-icon"></span><span>Envio seguro da <code>MEDIDADOS_API_KEY</code> configurada para uso no <code>.env</code> do cliente desktop.</span></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>7. Referências do Projeto</h2>
+        <ul>
+          <li><strong>Repositório:</strong> <code>https://github.com/GusLameu/medidados-cogerh</code> (branch <code>main</code>).</li>
+          <li><strong>Dependências do servidor:</strong> <code>requirements-api.txt</code>.</li>
+          <li><strong>Modelo de variáveis de ambiente:</strong> <code>.env.example</code>.</li>
+          <li><strong>Plano de distribuição interna:</strong> <code>tasks.md</code>.</li>
+          <li><strong>Guia rápido de usuários:</strong> <code>docs/GUIA_RAPIDO_USUARIOS.md</code>.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <span>Medidados V12 — Equipe GEMED / COGERH</span>
+      <span>Documento técnico para abertura de chamado na TI</span>
+    </footer>
+  </div>
+</body>
+</html>
