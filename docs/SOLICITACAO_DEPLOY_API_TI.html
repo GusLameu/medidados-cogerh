@@ -3,259 +3,752 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Solicitação técnica à TI para hospedagem da API interna FastAPI do Medidados V12 com acesso somente leitura ao Oracle ELIPSECONSULTA." />
+  <meta name="theme-color" content="#07364a" />
   <title>Solicitação de Hospedagem — API Interna Medidados V12</title>
   <style>
     :root {
       --primary: #0b4f6c;
       --primary-dark: #07364a;
+      --primary-soft: #e8f3f7;
       --accent: #01baef;
-      --bg: #f4f7f9;
+      --accent-dark: #0284a8;
+      --bg: #eef3f6;
       --card: #ffffff;
       --text: #1f2937;
-      --muted: #4b5563;
+      --muted: #52606d;
       --border: #d8e1e8;
+      --border-soft: #e7eef3;
       --code-bg: #0f172a;
       --code-text: #e2e8f0;
       --ok-bg: #ecfdf5;
       --ok-border: #10b981;
+      --ok-text: #065f46;
       --warn-bg: #fffbeb;
       --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(7, 54, 74, 0.06);
+      --shadow-md: 0 8px 28px rgba(7, 54, 74, 0.10);
+      --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      --font-mono: "Cascadia Code", Consolas, "Courier New", monospace;
+      --focus-ring: 0 0 0 3px rgba(1, 186, 239, 0.45);
     }
 
     * {
       box-sizing: border-box;
     }
 
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 20px;
+    }
+
     body {
       margin: 0;
-      padding: 24px 16px;
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-      background: var(--bg);
+      padding: 24px 16px 40px;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(1, 186, 239, 0.10), transparent 34%),
+        radial-gradient(circle at 100% 10%, rgba(11, 79, 108, 0.08), transparent 32%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+      border-radius: 4px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      z-index: 100;
+      background: var(--primary-dark);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      left: 16px;
     }
 
     .container {
-      max-width: 920px;
+      max-width: 1180px;
       margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: var(--radius-lg);
       overflow: hidden;
-      box-shadow: 0 6px 24px rgba(11, 79, 108, 0.08);
+      box-shadow: var(--shadow-md);
     }
 
-    header {
-      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    /* ---------- Hero ---------- */
+    header.hero {
+      position: relative;
+      background: linear-gradient(135deg, #052a3a 0%, var(--primary-dark) 45%, var(--primary) 100%);
       color: #ffffff;
-      padding: 28px 32px;
-      border-bottom: 4px solid var(--accent);
+      padding: 34px 36px 28px;
+      overflow: hidden;
     }
 
-    header .tag {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      background: rgba(255, 255, 255, 0.16);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 10px;
+    header.hero::before {
+      content: "";
+      position: absolute;
+      right: -90px;
+      top: -110px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(1, 186, 239, 0.32), transparent 68%);
+      pointer-events: none;
     }
 
-    header h1 {
-      margin: 0 0 6px 0;
-      font-size: 26px;
+    header.hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent), #6ee7f9 55%, transparent);
+    }
+
+    .hero-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
       font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 5px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
     }
 
-    header p {
+    .tag .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+    }
+
+    .hero h1 {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3.4vw, 34px);
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-subtitle {
+      position: relative;
+      z-index: 1;
       margin: 0;
-      font-size: 15px;
-      opacity: 0.92;
+      max-width: 760px;
+      font-size: 15.5px;
+      color: rgba(255, 255, 255, 0.9);
     }
 
+    .hero-subtitle code {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* ---------- Meta strip ---------- */
     .meta-bar {
+      position: relative;
+      z-index: 1;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      padding: 16px 32px;
-      background: #f0f6f9;
-      border-bottom: 1px solid var(--border);
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .meta-item {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
       font-size: 13px;
+      color: rgba(255, 255, 255, 0.94);
+      min-width: 0;
     }
 
     .meta-item strong {
       display: block;
-      color: var(--primary);
-      font-size: 11px;
+      margin-bottom: 3px;
+      color: #9fe8fb;
+      font-size: 10.5px;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .meta-item code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+    }
+
+    .meta-item a {
+      color: #ffffff;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 255, 255, 0.4);
+      text-underline-offset: 3px;
+    }
+
+    /* ---------- Layout ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 238px minmax(0, 1fr);
+      align-items: start;
+    }
+
+    aside.toc {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      padding: 28px 18px 28px 26px;
+      border-right: 1px solid var(--border-soft);
+      background: #fbfdfe;
+    }
+
+    .toc-title {
+      margin: 0 0 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .toc-list a {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font-size: 13.5px;
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .toc-list a:hover {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .toc-list .num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      min-width: 14px;
     }
 
     main {
-      padding: 28px 32px;
+      padding: 30px 36px 36px;
+      min-width: 0;
     }
 
     section {
-      margin-bottom: 28px;
+      margin-bottom: 34px;
+      scroll-margin-top: 18px;
     }
 
     section:last-child {
       margin-bottom: 0;
     }
 
-    h2 {
-      margin: 0 0 12px 0;
-      font-size: 18px;
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .section-num {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--primary-soft);
       color: var(--primary-dark);
-      border-bottom: 2px solid #e6eef3;
-      padding-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid #cfe4ec;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.3;
+      color: var(--primary-dark);
+      font-weight: 700;
+      letter-spacing: -0.005em;
     }
 
     p {
-      margin: 0 0 10px 0;
+      margin: 0 0 12px;
+      font-size: 14.5px;
+      color: #253241;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul.plain {
+      margin: 10px 0 0;
+      padding-left: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       font-size: 14.5px;
     }
 
-    ul {
-      margin: 8px 0 0 0;
+    ul.plain li {
+      position: relative;
       padding-left: 20px;
-      font-size: 14.5px;
+      color: #253241;
     }
 
-    li {
-      margin-bottom: 6px;
+    ul.plain li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 0.62em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(1, 186, 239, 0.14);
+    }
+
+    strong {
+      color: #14202b;
     }
 
     code {
-      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-family: var(--font-mono);
       background: #eef3f7;
       color: var(--primary-dark);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 13px;
+      border: 1px solid #e1eaf0;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Code blocks ---------- */
+    .code-block {
+      position: relative;
+      margin-top: 12px;
     }
 
     pre {
-      margin: 10px 0 0 0;
-      padding: 14px 16px;
+      margin: 0;
+      padding: 16px 18px;
+      padding-right: 84px;
       background: var(--code-bg);
       color: var(--code-text);
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       overflow-x: auto;
-      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
-      font-size: 13px;
-      line-height: 1.5;
+      font-family: var(--font-mono);
+      font-size: 12.8px;
+      line-height: 1.6;
+      border: 1px solid #1e293b;
     }
 
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+      overflow-wrap: normal;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.09);
+      color: #dbe7f3;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .copy-btn.copied {
+      background: #065f46;
+      border-color: #10b981;
+      color: #ecfdf5;
+    }
+
+    /* ---------- Architecture flow ---------- */
     .arch-flow {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 14px;
-      padding: 16px;
-      background: #f8fbfd;
-      border: 1px dashed var(--primary);
-      border-radius: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 10px;
+      margin-top: 16px;
+      padding: 18px;
+      background: linear-gradient(180deg, #f8fbfd, #f2f8fb);
+      border: 1px solid #d5e5ee;
+      border-radius: var(--radius-md);
     }
 
     .arch-box {
-      flex: 1 1 200px;
       background: #ffffff;
       border: 1px solid var(--border);
       border-top: 3px solid var(--primary);
-      border-radius: 6px;
-      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      padding: 14px 12px;
       text-align: center;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
     }
 
     .arch-box strong {
       display: block;
       color: var(--primary-dark);
-      font-size: 14px;
-      margin-bottom: 4px;
+      font-size: 13.5px;
     }
 
     .arch-box span {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
+      line-height: 1.5;
     }
 
     .arch-arrow {
-      font-size: 20px;
-      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       color: var(--primary);
+      font-size: 18px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    /* ---------- Callouts ---------- */
+    .callout {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13.8px;
+      margin-top: 14px;
+      border: 1px solid transparent;
+      border-left-width: 4px;
+    }
+
+    .callout p {
+      margin: 0;
+      font-size: inherit;
+    }
+
+    .callout-icon {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      user-select: none;
+    }
+
+    .callout-ok {
+      background: var(--ok-bg);
+      border-color: #bbf7d0;
+      border-left-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .callout-ok .callout-icon {
+      background: var(--ok-border);
+    }
+
+    .callout-warn {
+      background: var(--warn-bg);
+      border-color: #fde68a;
+      border-left-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .callout-warn .callout-icon {
+      background: var(--warn-border);
+    }
+
+    .callout strong {
+      color: inherit;
+    }
+
+    /* ---------- Tables ---------- */
+    .table-wrap {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 10px;
       font-size: 13.5px;
+      min-width: 560px;
     }
 
-    th, td {
-      border: 1px solid var(--border);
-      padding: 9px 12px;
-      text-align: left;
-      vertical-align: top;
-    }
-
-    th {
-      background: #eef4f8;
+    thead th {
+      background: #f1f7fa;
       color: var(--primary-dark);
-      font-weight: 600;
+      font-weight: 700;
+      font-size: 11.5px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
     }
 
-    .callout {
-      padding: 12px 16px;
-      border-radius: 6px;
-      font-size: 13.5px;
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+      color: #253241;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fbfdfe;
+    }
+
+    tbody tr:hover td {
+      background: #f3f9fc;
+    }
+
+    /* ---------- Badges ---------- */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.6;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-req {
+      background: #fef2f2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .badge-opt {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #dbe3ec;
+    }
+
+    .badge-get {
+      background: #ecfdf5;
+      color: #065f46;
+      border-color: #a7f3d0;
+      font-family: var(--font-mono);
+      letter-spacing: 0.03em;
+    }
+
+    .badge-auth {
+      background: #eff6ff;
+      color: #1e40af;
+      border-color: #bfdbfe;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .badge-open {
+      background: #f8fafc;
+      color: #64748b;
+      border-color: #e2e8f0;
+    }
+
+    .endpoint {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .endpoint code {
+      font-size: 12.8px;
+      white-space: nowrap;
+    }
+
+    /* ---------- Summary cards (section 2) ---------- */
+    .req-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
       margin-top: 12px;
     }
 
-    .callout-ok {
-      background: var(--ok-bg);
-      border-left: 4px solid var(--ok-border);
+    .req-card {
+      background: #fbfdfe;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      font-size: 13.8px;
+      color: #253241;
     }
 
-    .callout-warn {
-      background: var(--warn-bg);
-      border-left: 4px solid var(--warn-border);
+    .req-card strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
     }
 
+    /* ---------- Checklist / deliverables ---------- */
     .checklist {
       list-style: none;
-      padding-left: 0;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
     }
 
     .checklist li {
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      margin-bottom: 8px;
-      background: #fbfdfe;
       display: flex;
-      gap: 10px;
       align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #fbfdfe;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .checklist li:hover {
+      border-color: #b9d6e3;
+      box-shadow: var(--shadow-sm);
     }
 
     .box-icon {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      border: 2px solid var(--primary);
-      border-radius: 3px;
-      margin-top: 3px;
       flex-shrink: 0;
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border: 2px solid var(--primary);
+      border-radius: 5px;
+      background: #ffffff;
     }
 
+    /* ---------- References ---------- */
+    .ref-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 9px;
+      font-size: 14px;
+    }
+
+    .ref-list li {
+      padding: 11px 13px;
+      background: #fbfdfe;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      color: #253241;
+      overflow-wrap: anywhere;
+    }
+
+    .ref-list strong {
+      color: var(--primary-dark);
+    }
+
+    /* ---------- Footer ---------- */
     footer {
-      padding: 16px 32px;
+      padding: 16px 36px;
       background: #f0f6f9;
       border-top: 1px solid var(--border);
       font-size: 12.5px;
@@ -266,301 +759,578 @@
       gap: 8px;
     }
 
-    @media print {
-      body {
+    /* ---------- Responsive ---------- */
+    @media (max-width: 960px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      aside.toc {
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border-soft);
+        padding: 16px 20px;
+      }
+
+      .toc-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .toc-list a {
         background: #ffffff;
-        padding: 0;
+        border: 1px solid var(--border-soft);
+        padding: 6px 10px;
+        font-size: 12.8px;
       }
-      .container {
-        box-shadow: none;
-        border: none;
-        border-radius: 0;
+
+      main {
+        padding: 24px 22px 30px;
       }
-      header {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+    }
+
+    @media (max-width: 760px) {
+      .arch-flow {
+        grid-template-columns: 1fr;
+        gap: 6px;
       }
-      pre {
-        background: #f3f4f6;
-        color: #111827;
-        border: 1px solid #d1d5db;
+
+      .arch-arrow {
+        transform: rotate(90deg);
+        padding: 2px 0;
       }
     }
 
     @media (max-width: 640px) {
-      header, .meta-bar, main, footer {
-        padding-left: 18px;
-        padding-right: 18px;
+      body {
+        padding: 0;
       }
-      .arch-arrow {
-        display: none;
+
+      .container {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+      }
+
+      header.hero {
+        padding: 26px 20px 22px;
+      }
+
+      main {
+        padding: 22px 18px 26px;
+      }
+
+      footer {
+        padding: 14px 18px;
+      }
+
+      h2 {
+        font-size: 17px;
+      }
+
+      pre {
+        font-size: 12px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      * {
+        transition: none !important;
+      }
+    }
+
+    /* ---------- Print ---------- */
+    @media print {
+      @page {
+        margin: 14mm;
+      }
+
+      body {
+        background: #ffffff;
+        padding: 0;
+        font-size: 12px;
+      }
+
+      .container {
+        box-shadow: none;
+        border: none;
+        border-radius: 0;
+        max-width: none;
+      }
+
+      .skip-link,
+      aside.toc,
+      .copy-btn {
+        display: none !important;
+      }
+
+      .layout {
+        display: block;
+      }
+
+      header.hero {
+        background: var(--primary-dark) !important;
+        padding: 20px 22px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .meta-item {
+        border: 1px solid rgba(255, 255, 255, 0.35);
+      }
+
+      main {
+        padding: 18px 0 0;
+      }
+
+      section {
+        margin-bottom: 20px;
+        break-inside: avoid-page;
+      }
+
+      .arch-flow,
+      .callout,
+      .req-card,
+      .checklist li,
+      .ref-list li,
+      .table-wrap {
+        break-inside: avoid;
+      }
+
+      pre {
+        background: #f3f4f6;
+        color: #111827;
+        border: 1px solid #d1d5db;
+        padding-right: 18px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      table {
+        min-width: 0;
+        font-size: 11px;
+      }
+
+      footer {
+        background: #ffffff;
+        border-top: 1px solid #d1d5db;
+        padding: 12px 0 0;
       }
     }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo principal</a>
+
   <div class="container">
-    <header>
-      <span class="tag">Solicitação Técnica • TI / Infraestrutura</span>
+    <header class="hero">
+      <div class="hero-top">
+        <span class="tag"><span class="dot" aria-hidden="true"></span>Solicitação Técnica • TI / Infraestrutura</span>
+      </div>
       <h1>Hospedagem da API Interna — Medidados V12</h1>
-      <p>Provisionamento de serviço FastAPI para intermediar consultas somente leitura ao Oracle (<code>ELIPSECONSULTA</code>).</p>
+      <p class="hero-subtitle">
+        Provisionamento de serviço FastAPI para intermediar consultas somente leitura ao Oracle (<code>ELIPSECONSULTA</code>).
+      </p>
+
+      <div class="meta-bar" aria-label="Informações da solicitação">
+        <div class="meta-item">
+          <strong>Aplicação</strong>
+          Medidados V12 (API Interna)
+        </div>
+        <div class="meta-item">
+          <strong>Setor Solicitante</strong>
+          GEMED
+        </div>
+        <div class="meta-item">
+          <strong>Banco de Dados</strong>
+          Oracle — <code>ELIPSECONSULTA</code> (SELECT)
+        </div>
+        <div class="meta-item">
+          <strong>Repositório</strong>
+          <a href="https://github.com/GusLameu/medidados-cogerh" target="_blank" rel="noopener noreferrer">GusLameu/medidados-cogerh</a> (<code>main</code>)
+        </div>
+        <div class="meta-item">
+          <strong>Data da Solicitação</strong>
+          <time datetime="2026-12-21">21/12/2026</time>
+        </div>
+        <div class="meta-item">
+          <strong>Solicitante</strong>
+          Gustavo Lameu — GEMED
+        </div>
+      </div>
     </header>
 
-    <div class="meta-bar">
-      <div class="meta-item">
-        <strong>Aplicação</strong>
-        Medidados V12 (API Interna)
-      </div>
-      <div class="meta-item">
-        <strong>Setor Solicitante</strong>
-        GEMED
-      </div>
-      <div class="meta-item">
-        <strong>Banco de Dados</strong>
-        Oracle — <code>ELIPSECONSULTA</code> (SELECT)
-      </div>
-      <div class="meta-item">
-        <strong>Repositório</strong>
-        GusLameu/medidados-cogerh (<code>main</code>)
-      </div>
-      <div class="meta-item">
-        <strong>Data da Solicitação</strong>
-        21/12/2026
-      </div>
-      <div class="meta-item">
-        <strong>Solicitante</strong>
-        Gustavo Lameu — GEMED
-      </div>
-    </div>
+    <div class="layout">
+      <aside class="toc" aria-label="Índice do documento">
+        <p class="toc-title">Nesta solicitação</p>
+        <nav>
+          <ol class="toc-list">
+            <li><a href="#objetivo"><span class="num">1</span> Objetivo e Arquitetura</a></li>
+            <li><a href="#requisitos"><span class="num">2</span> Requisitos do Servidor / VM</a></li>
+            <li><a href="#instalacao"><span class="num">3</span> Instalação e Execução</a></li>
+            <li><a href="#variaveis"><span class="num">4</span> Variáveis de Ambiente</a></li>
+            <li><a href="#endpoints"><span class="num">5</span> Endpoints e Segurança</a></li>
+            <li><a href="#entregaveis"><span class="num">6</span> Entregáveis Esperados</a></li>
+            <li><a href="#referencias"><span class="num">7</span> Referências do Projeto</a></li>
+          </ol>
+        </nav>
+      </aside>
 
-    <main>
-      <section>
-        <h2>1. Objetivo e Arquitetura</h2>
-        <p>
-          O aplicativo desktop <strong>Medidados V12</strong> foi desacoplado do acesso direto ao Oracle. Com a nova arquitetura, apenas o servidor da API precisa de acesso à porta <code>1521</code>, credenciais do banco e Oracle Instant Client. As estações dos usuários consomem a API via rede interna/VPN com autenticação por chave (<code>X-API-Key</code>).
-        </p>
-        <div class="arch-flow">
-          <div class="arch-box">
-            <strong>Estações GEMED</strong>
-            <span>Medidados.exe<br/>Sem Oracle Client / Sem porta 1521</span>
+      <main id="conteudo">
+        <section id="objetivo" aria-labelledby="titulo-objetivo">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">1</span>
+            <h2 id="titulo-objetivo">Objetivo e Arquitetura</h2>
           </div>
-          <div class="arch-arrow">→</div>
-          <div class="arch-box">
-            <strong>Servidor Interno (TI)</strong>
-            <span>API FastAPI (Uvicorn)<br/>HTTPS / X-API-Key / Porta 8000</span>
+          <p>
+            O aplicativo desktop <strong>Medidados V12</strong> foi desacoplado do acesso direto ao Oracle. Com a nova arquitetura, apenas o servidor da API precisa de acesso à porta <code>1521</code>, credenciais do banco e Oracle Instant Client. As estações dos usuários consomem a API via rede interna/VPN com autenticação por chave (<code>X-API-Key</code>).
+          </p>
+          <div class="arch-flow" role="img" aria-label="Fluxo de arquitetura: estações GEMED acessam o servidor interno da API, que consulta o Oracle ELIPSECONSULTA.">
+            <div class="arch-box">
+              <strong>Estações GEMED</strong>
+              <span>Medidados.exe<br />Sem Oracle Client / Sem porta 1521</span>
+            </div>
+            <div class="arch-arrow" aria-hidden="true">→</div>
+            <div class="arch-box">
+              <strong>Servidor Interno (TI)</strong>
+              <span>API FastAPI (Uvicorn)<br />HTTPS / X-API-Key / Porta 8000</span>
+            </div>
+            <div class="arch-arrow" aria-hidden="true">→</div>
+            <div class="arch-box">
+              <strong>Oracle</strong>
+              <span>ELIPSECONSULTA<br />Usuário SELECT / Porta 1521</span>
+            </div>
           </div>
-          <div class="arch-arrow">→</div>
-          <div class="arch-box">
-            <strong>Oracle</strong>
-            <span>ELIPSECONSULTA<br/>Usuário SELECT / Porta 1521</span>
+          <div class="callout callout-ok">
+            <span class="callout-icon" aria-hidden="true">✓</span>
+            <p>
+              <strong>Permissão do banco:</strong> o usuário Oracle utilizado já possui acesso <strong>exclusivamente de leitura (<code>SELECT</code>)</strong> no esquema <code>ELIPSECONSULTA</code>. Não é necessário criar novo usuário.
+            </p>
           </div>
-        </div>
-        <div class="callout callout-ok">
-          <strong>Permissão do banco:</strong> o usuário Oracle utilizado já possui acesso <strong>exclusivamente de leitura (<code>SELECT</code>)</strong> no esquema <code>ELIPSECONSULTA</code>. Não é necessário criar novo usuário.
-        </div>
-      </section>
+        </section>
 
-      <section>
-        <h2>2. Requisitos do Servidor / VM</h2>
-        <ul>
-          <li><strong>Sistema operacional:</strong> Linux ou Windows Server em rede interna.</li>
-          <li><strong>Conectividade:</strong> acesso de saída liberado para a porta <code>1521</code> do servidor Oracle.</li>
-          <li><strong>Runtime:</strong> Python <strong>3.11+</strong> ou suporte a <strong>Docker</strong>.</li>
-          <li><strong>Dependências:</strong> instaláveis via <code>requirements-api.txt</code> (<code>fastapi</code>, <code>uvicorn</code>, <code>oracledb</code>, <code>pandas</code>, <code>python-dotenv</code>).</li>
-          <li><strong>Oracle Instant Client:</strong> necessário apenas se o Oracle for <strong>11g ou anterior</strong> (modo Thick, ex.: <code>instantclient_23_26</code>).</li>
-        </ul>
-      </section>
+        <section id="requisitos" aria-labelledby="titulo-requisitos">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">2</span>
+            <h2 id="titulo-requisitos">Requisitos do Servidor / VM</h2>
+          </div>
+          <div class="req-grid">
+            <div class="req-card">
+              <strong>Sistema operacional</strong>
+              Linux ou Windows Server em rede interna.
+            </div>
+            <div class="req-card">
+              <strong>Conectividade</strong>
+              Acesso de saída liberado para a porta <code>1521</code> do servidor Oracle.
+            </div>
+            <div class="req-card">
+              <strong>Runtime</strong>
+              Python <strong>3.11+</strong> ou suporte a <strong>Docker</strong>.
+            </div>
+            <div class="req-card">
+              <strong>Dependências</strong>
+              Instaláveis via <code>requirements-api.txt</code> (<code>fastapi</code>, <code>uvicorn</code>, <code>oracledb</code>, <code>pandas</code>, <code>python-dotenv</code>).
+            </div>
+            <div class="req-card">
+              <strong>Oracle Instant Client</strong>
+              Necessário apenas se o Oracle for <strong>11g ou anterior</strong> (modo Thick, ex.: <code>instantclient_23_26</code>).
+            </div>
+          </div>
+        </section>
 
-      <section>
-        <h2>3. Instalação e Execução do Serviço</h2>
-        <p>Manter a API em execução contínua (via <code>systemd</code>, serviço Windows ou container Docker):</p>
-        <pre><code>git clone https://github.com/GusLameu/medidados-cogerh.git
+        <section id="instalacao" aria-labelledby="titulo-instalacao">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">3</span>
+            <h2 id="titulo-instalacao">Instalação e Execução do Serviço</h2>
+          </div>
+          <p>Manter a API em execução contínua (via <code>systemd</code>, serviço Windows ou container Docker):</p>
+          <div class="code-block">
+            <pre><code>git clone https://github.com/GusLameu/medidados-cogerh.git
 cd medidados-cogerh
 python -m venv .venv
 # Ativar o ambiente virtual (.venv\Scripts\activate no Windows ou source .venv/bin/activate no Linux)
 pip install -r requirements-api.txt
 uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
-        <p>
-          <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code>; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>); em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>pip install -r requirements-api.txt</code> e expor a porta <code>8000</code>.
-        </p>
-        <div class="callout callout-warn">
-          <strong>Observação sobre Docker:</strong> o repositório não inclui <code>Dockerfile</code>; caso a TI opte por container, a imagem deve ser construída com base no comando de inicialização acima, mantendo o arquivo <code>.env</code> montado/variável de ambiente no container.
-        </div>
-      </section>
+          </div>
+          <p>
+            <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code>; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>); em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>pip install -r requirements-api.txt</code> e expor a porta <code>8000</code>.
+          </p>
+          <div class="callout callout-warn">
+            <span class="callout-icon" aria-hidden="true">!</span>
+            <p>
+              <strong>Observação sobre Docker:</strong> o repositório não inclui <code>Dockerfile</code>; caso a TI opte por container, a imagem deve ser construída com base no comando de inicialização acima, mantendo o arquivo <code>.env</code> montado/variável de ambiente no container.
+            </p>
+          </div>
+        </section>
 
-      <section>
-        <h2>4. Variáveis de Ambiente (<code>.env</code> do Servidor)</h2>
-        <p>As variáveis abaixo devem permanecer <strong>somente no servidor</strong> (o arquivo <code>.env</code> já está no <code>.gitignore</code>):</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Variável</th>
-              <th>Obrigatória</th>
-              <th>Descrição</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>ORACLE_HOST</code></td>
-              <td>Sim</td>
-              <td>Endereço/hostname do servidor Oracle.</td>
-            </tr>
-            <tr>
-              <td><code>ORACLE_PORT</code></td>
-              <td>Sim</td>
-              <td>Porta do Oracle (padrão: <code>1521</code>).</td>
-            </tr>
-            <tr>
-              <td><code>ORACLE_SERVICE_NAME</code></td>
-              <td>Sim</td>
-              <td>Service Name da instância Oracle.</td>
-            </tr>
-            <tr>
-              <td><code>ORACLE_USER</code></td>
-              <td>Sim</td>
-              <td>Usuário Oracle existente (somente <code>SELECT</code>).</td>
-            </tr>
-            <tr>
-              <td><code>ORACLE_PASSWORD</code></td>
-              <td>Sim</td>
-              <td>Senha do usuário Oracle.</td>
-            </tr>
-            <tr>
-              <td><code>ORACLE_SCHEMA</code></td>
-              <td>Sim</td>
-              <td>Esquema das tabelas (<code>ELIPSECONSULTA</code>).</td>
-            </tr>
-            <tr>
-              <td><code>ORACLE_CLIENT_LIB_DIR</code></td>
-              <td>Opcional</td>
-              <td>Caminho do Oracle Instant Client (Oracle 11g ou anterior).</td>
-            </tr>
-            <tr>
-              <td><code>MEDIDADOS_API_KEY</code></td>
-              <td>Sim</td>
-              <td>Chave aleatória forte exigida no header <code>X-API-Key</code>.</td>
-            </tr>
-            <tr>
-              <td><code>MEDIDADOS_API_KEYS</code></td>
-              <td>Opcional</td>
-              <td>Lista separada por vírgula para rotação de chaves sem parada.</td>
-            </tr>
-            <tr>
-              <td><code>MEDIDADOS_CORS_ORIGINS</code></td>
-              <td>Opcional</td>
-              <td>Origens permitidas (deixar vazio se usado apenas pelo app desktop).</td>
-            </tr>
-            <tr>
-              <td><code>MEDIDADOS_ALLOW_NO_AUTH</code></td>
-              <td>Opcional</td>
-              <td>Desativa a autenticação apenas em desenvolvimento. <strong>Manter desabilitado em produção.</strong></td>
-            </tr>
-          </tbody>
-        </table>
-        <p>Sugestão para gerar a chave forte no servidor:</p>
-        <pre><code>python -c "import secrets; print(secrets.token_urlsafe(32))"</code></pre>
-        <div class="callout callout-warn">
-          <strong>Política <em>fail-closed</em>:</strong> caso nem <code>MEDIDADOS_API_KEY</code> nem <code>MEDIDADOS_API_KEYS</code> sejam definidas, a API bloqueia automaticamente todas as requisições aos endpoints de medidores com erro <code>503 Service Unavailable</code>.
-        </div>
-      </section>
+        <section id="variaveis" aria-labelledby="titulo-variaveis">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">4</span>
+            <h2 id="titulo-variaveis">Variáveis de Ambiente (<code>.env</code> do Servidor)</h2>
+          </div>
+          <p>As variáveis abaixo devem permanecer <strong>somente no servidor</strong> (o arquivo <code>.env</code> já está no <code>.gitignore</code>):</p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">Variáveis de ambiente do servidor</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Variável</th>
+                  <th scope="col">Obrigatória</th>
+                  <th scope="col">Descrição</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>ORACLE_HOST</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Endereço/hostname do servidor Oracle.</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_PORT</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Porta do Oracle (padrão: <code>1521</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_SERVICE_NAME</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Service Name da instância Oracle.</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_USER</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Usuário Oracle existente (somente <code>SELECT</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_PASSWORD</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Senha do usuário Oracle.</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_SCHEMA</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Esquema das tabelas (<code>ELIPSECONSULTA</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_CLIENT_LIB_DIR</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Caminho do Oracle Instant Client (Oracle 11g ou anterior).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_API_KEY</code></td>
+                  <td><span class="badge badge-req">Sim</span></td>
+                  <td>Chave aleatória forte exigida no header <code>X-API-Key</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_API_KEYS</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Lista separada por vírgula para rotação de chaves sem parada.</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_CORS_ORIGINS</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Origens permitidas (deixar vazio se usado apenas pelo app desktop).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_ALLOW_NO_AUTH</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Desativa a autenticação apenas em desenvolvimento. <strong>Manter desabilitado em produção.</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:14px;">Sugestão para gerar a chave forte no servidor:</p>
+          <div class="code-block">
+            <pre><code>python -c "import secrets; print(secrets.token_urlsafe(32))"</code></pre>
+          </div>
+          <div class="callout callout-warn">
+            <span class="callout-icon" aria-hidden="true">!</span>
+            <p>
+              <strong>Política <em>fail-closed</em>:</strong> caso nem <code>MEDIDADOS_API_KEY</code> nem <code>MEDIDADOS_API_KEYS</code> sejam definidas, a API bloqueia automaticamente todas as requisições aos endpoints de medidores com erro <code>503 Service Unavailable</code>.
+            </p>
+          </div>
+        </section>
 
-      <section>
-        <h2>5. Endpoints e Segurança de Rede</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Endpoint</th>
-              <th>Autenticação</th>
-              <th>Função</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>GET /health</code></td>
-              <td>Não</td>
-              <td>Verifica status da API e conexão com o Oracle.</td>
-            </tr>
-            <tr>
-              <td><code>GET /medidores/tabelas</code></td>
-              <td><code>X-API-Key</code></td>
-              <td>Lista tabelas de medidores disponíveis.</td>
-            </tr>
-            <tr>
-              <td><code>GET /medidores/seriais</code></td>
-              <td><code>X-API-Key</code></td>
-              <td>Retorna o mapeamento número de série → tabela.</td>
-            </tr>
-            <tr>
-              <td><code>GET /medidores/{medidor}/dados</code></td>
-              <td><code>X-API-Key</code></td>
-              <td>Consulta leituras por período (<code>data_inicio</code>, <code>data_fim</code>, <code>limit</code>).</td>
-            </tr>
-          </tbody>
-        </table>
-        <ul>
-          <li><strong>Acesso restrito à rede interna / VPN</strong> — não expor a API para a internet.</li>
-          <li><strong>HTTPS recomendado:</strong> publicar via proxy reverso interno (Nginx, IIS ou Caddy) apontando para a porta <code>8000</code>, evitando tráfego da <code>X-API-Key</code> em texto puro.</li>
-          <li><strong>Auditoria:</strong> a API já registra em log IP de origem, endpoint, medidor, período consultado, status HTTP e total de linhas retornadas.</li>
-        </ul>
-        <p><strong>Fluxos de rede necessários:</strong></p>
-        <table>
-          <thead>
-            <tr>
-              <th>Origem</th>
-              <th>Destino</th>
-              <th>Porta</th>
-              <th>Finalidade</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Estações GEMED / VPN</td>
-              <td>Servidor da API</td>
-              <td><code>8000</code> (ou <code>443</code> via proxy HTTPS)</td>
-              <td>Consumo dos endpoints <code>/medidores/*</code>.</td>
-            </tr>
-            <tr>
-              <td>Servidor da API</td>
-              <td>Servidor Oracle</td>
-              <td><code>1521</code></td>
-              <td>Consultas <code>SELECT</code> em <code>ELIPSECONSULTA</code>.</td>
-            </tr>
-          </tbody>
-        </table>
-        <p><strong>Validação rápida após o deploy:</strong></p>
-        <pre><code># 1) Saúde da API (sem autenticação)
+        <section id="endpoints" aria-labelledby="titulo-endpoints">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">5</span>
+            <h2 id="titulo-endpoints">Endpoints e Segurança de Rede</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">Endpoints da API</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Endpoint</th>
+                  <th scope="col">Autenticação</th>
+                  <th scope="col">Função</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/health</code></div></td>
+                  <td><span class="badge badge-open">Não</span></td>
+                  <td>Verifica status da API e conexão com o Oracle.</td>
+                </tr>
+                <tr>
+                  <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/medidores/tabelas</code></div></td>
+                  <td><span class="badge badge-auth">X-API-Key</span></td>
+                  <td>Lista tabelas de medidores disponíveis.</td>
+                </tr>
+                <tr>
+                  <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/medidores/seriais</code></div></td>
+                  <td><span class="badge badge-auth">X-API-Key</span></td>
+                  <td>Retorna o mapeamento número de série → tabela.</td>
+                </tr>
+                <tr>
+                  <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/medidores/{medidor}/dados</code></div></td>
+                  <td><span class="badge badge-auth">X-API-Key</span></td>
+                  <td>Consulta leituras por período (<code>data_inicio</code>, <code>data_fim</code>, <code>limit</code>).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="plain" style="margin-top:14px;">
+            <li><strong>Acesso restrito à rede interna / VPN</strong> — não expor a API para a internet.</li>
+            <li><strong>HTTPS recomendado:</strong> publicar via proxy reverso interno (Nginx, IIS ou Caddy) apontando para a porta <code>8000</code>, evitando tráfego da <code>X-API-Key</code> em texto puro.</li>
+            <li><strong>Auditoria:</strong> a API já registra em log IP de origem, endpoint, medidor, período consultado, status HTTP e total de linhas retornadas.</li>
+          </ul>
+
+          <p style="margin-top:16px;"><strong>Fluxos de rede necessários:</strong></p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">Fluxos de rede necessários</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Origem</th>
+                  <th scope="col">Destino</th>
+                  <th scope="col">Porta</th>
+                  <th scope="col">Finalidade</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Estações GEMED / VPN</td>
+                  <td>Servidor da API</td>
+                  <td><code>8000</code> (ou <code>443</code> via proxy HTTPS)</td>
+                  <td>Consumo dos endpoints <code>/medidores/*</code>.</td>
+                </tr>
+                <tr>
+                  <td>Servidor da API</td>
+                  <td>Servidor Oracle</td>
+                  <td><code>1521</code></td>
+                  <td>Consultas <code>SELECT</code> em <code>ELIPSECONSULTA</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p style="margin-top:16px;"><strong>Validação rápida após o deploy:</strong></p>
+          <div class="code-block">
+            <pre><code># 1) Saúde da API (sem autenticação)
 curl http://&lt;servidor&gt;:8000/health
 
 # 2) Teste autenticado (deve listar as tabelas de medidores)
 curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" http://&lt;servidor&gt;:8000/medidores/tabelas</code></pre>
-      </section>
+          </div>
+        </section>
 
-      <section>
-        <h2>6. Entregáveis Esperados</h2>
-        <ul class="checklist">
-          <li><span class="box-icon"></span><span>URL interna final da API (ex.: <code>https://medidados-api.cogerh.local</code> ou <code>http://&lt;ip-interno&gt;:8000</code>).</span></li>
-          <li><span class="box-icon"></span><span>Confirmação de que <code>GET /health</code> retorna <code>{"status": "ok", "oracle": true}</code>.</span></li>
-          <li><span class="box-icon"></span><span>Confirmação de acessibilidade a partir das estações da rede <strong>GEMED / VPN</strong>.</span></li>
-          <li><span class="box-icon"></span><span>Envio seguro da <code>MEDIDADOS_API_KEY</code> configurada para uso no <code>.env</code> do cliente desktop.</span></li>
-        </ul>
-      </section>
+        <section id="entregaveis" aria-labelledby="titulo-entregaveis">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">6</span>
+            <h2 id="titulo-entregaveis">Entregáveis Esperados</h2>
+          </div>
+          <ul class="checklist">
+            <li><span class="box-icon" aria-hidden="true"></span><span>URL interna final da API (ex.: <code>https://medidados-api.cogerh.local</code> ou <code>http://&lt;ip-interno&gt;:8000</code>).</span></li>
+            <li><span class="box-icon" aria-hidden="true"></span><span>Confirmação de que <code>GET /health</code> retorna <code>{"status": "ok", "oracle": true}</code>.</span></li>
+            <li><span class="box-icon" aria-hidden="true"></span><span>Confirmação de acessibilidade a partir das estações da rede <strong>GEMED / VPN</strong>.</span></li>
+            <li><span class="box-icon" aria-hidden="true"></span><span>Envio seguro da <code>MEDIDADOS_API_KEY</code> configurada para uso no <code>.env</code> do cliente desktop.</span></li>
+          </ul>
+        </section>
 
-      <section>
-        <h2>7. Referências do Projeto</h2>
-        <ul>
-          <li><strong>Repositório:</strong> <code>https://github.com/GusLameu/medidados-cogerh</code> (branch <code>main</code>).</li>
-          <li><strong>Dependências do servidor:</strong> <code>requirements-api.txt</code>.</li>
-          <li><strong>Modelo de variáveis de ambiente:</strong> <code>.env.example</code>.</li>
-          <li><strong>Plano de distribuição interna:</strong> <code>tasks.md</code>.</li>
-          <li><strong>Guia rápido de usuários:</strong> <code>docs/GUIA_RAPIDO_USUARIOS.md</code>.</li>
-        </ul>
-      </section>
-    </main>
+        <section id="referencias" aria-labelledby="titulo-referencias">
+          <div class="section-head">
+            <span class="section-num" aria-hidden="true">7</span>
+            <h2 id="titulo-referencias">Referências do Projeto</h2>
+          </div>
+          <ul class="ref-list">
+            <li><strong>Repositório:</strong> <a href="https://github.com/GusLameu/medidados-cogerh" target="_blank" rel="noopener noreferrer">https://github.com/GusLameu/medidados-cogerh</a> (branch <code>main</code>).</li>
+            <li><strong>Dependências do servidor:</strong> <code>requirements-api.txt</code>.</li>
+            <li><strong>Modelo de variáveis de ambiente:</strong> <code>.env.example</code>.</li>
+            <li><strong>Plano de distribuição interna:</strong> <code>tasks.md</code>.</li>
+            <li><strong>Guia rápido de usuários:</strong> <code>docs/GUIA_RAPIDO_USUARIOS.md</code>.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
 
     <footer>
       <span>Medidados V12 — Equipe GEMED / COGERH</span>
       <span>Documento técnico para abertura de chamado na TI</span>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      var blocks = document.querySelectorAll(".code-block");
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.position = "fixed";
+            area.style.opacity = "0";
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand("copy");
+            document.body.removeChild(area);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      blocks.forEach(function (block) {
+        var pre = block.querySelector("pre");
+        var code = block.querySelector("pre code");
+        if (!pre || !code) return;
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-btn";
+        btn.textContent = "Copiar";
+        btn.setAttribute("aria-label", "Copiar comando para a área de transferência");
+
+        btn.addEventListener("click", function () {
+          copyText(code.innerText).then(function () {
+            btn.textContent = "Copiado!";
+            btn.classList.add("copied");
+            window.setTimeout(function () {
+              btn.textContent = "Copiar";
+              btn.classList.remove("copied");
+            }, 1800);
+          }).catch(function () {
+            btn.textContent = "Erro";
+            window.setTimeout(function () {
+              btn.textContent = "Copiar";
+            }, 1800);
+          });
+        });
+
+        block.appendChild(btn);
+      });
+    })();
+  </script>
 </body>
 </html>
