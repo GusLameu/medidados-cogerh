@@ -1,0 +1,44 @@
+# Plano de Distribuição Interna — Medidados (Arquitetura com API)
+
+Este documento descreve o plano para substituir a conexão direta ao Oracle no cliente desktop por uma **API REST interna (FastAPI)**, facilitando a distribuição do executável para os colaboradores sem expor credenciais, sem empacotar o Oracle Instant Client e sem exigir liberação da porta `1521` nas máquinas dos usuários.
+
+---
+
+## 1. Backend — Criação da API Interna (FastAPI)
+- [ ] Criar a estrutura do servidor em `api/` (ex.: `api/main.py`, `api/routers/medidores.py`, `api/schemas.py`).
+- [ ] Reaproveitar `src/services/database.py` no servidor para executar as consultas no Oracle (`ELIPSECONSULTA`) com `oracledb` + Instant Client.
+- [ ] Expor os endpoints equivalentes às funções atuais de `database.py`:
+  - `GET /health` — verificação de status da API e conexão com o Oracle (`test_connection`).
+  - `GET /medidores/tabelas` — lista de tabelas disponíveis (`list_medidor_tables`).
+  - `GET /medidores/seriais` — mapa de seriais/medidores (`get_medidor_serial_map`).
+  - `GET /medidores/{medidor}/dados` — consulta de dados por período (`fetch_medidor_data` com `data_inicio` e `data_fim`).
+- [ ] Configurar autenticação simples para uso interno (ex.: `X-API-Key` via header ou integração futura com usuário/AD).
+- [ ] Configurar CORS e tratamento padronizado de erros HTTP (`400`, `401`, `404`, `500`).
+
+## 2. Cliente Desktop — Migração para Consumo da API
+- [ ] Criar `src/services/api_client.py` mantendo a mesma interface pública de `database.py` (`test_connection`, `list_medidor_tables`, `get_medidor_serial_map`, `fetch_medidor_data`), usando `requests` ou `httpx`.
+- [ ] Atualizar as chamadas na UI (`src/ui/`) para usar `api_client.py` em vez de `database.py`.
+- [ ] Substituir as variáveis `ORACLE_*` no `.env` do cliente por `MEDIDADOS_API_URL` e `MEDIDADOS_API_KEY`.
+- [ ] Remover `oracledb` do `requirements.txt` do cliente (mantendo em um `requirements-api.txt` separado para o servidor).
+
+## 3. Segurança e Infraestrutura (Servidor)
+- [ ] Solicitar à TI um usuário Oracle dedicado **apenas de leitura (`SELECT`)** no esquema `ELIPSECONSULTA` para rodar exclusivamente no servidor da API.
+- [ ] Hospedar a API em um servidor/VM interna da empresa (com `uvicorn` / Docker / serviço Windows) que já tenha acesso à porta `1521` do Oracle.
+- [ ] Garantir que o `.env` do servidor (com credenciais Oracle) nunca seja versionado no Git.
+- [ ] Configurar HTTPS (ou acesso via rede interna/VPN) para o endereço da API.
+
+## 4. Empacotamento e Distribuição do Executável (`.exe`)
+- [ ] Atualizar o `medidados.spec` (PyInstaller) removendo a necessidade de empacotar `instantclient_23_26` e `oracledb`.
+- [ ] Incluir apenas `Medidores - 2026.xlsx`, `logo.ico` e a URL/chave da API no pacote de distribuição.
+- [ ] Gerar o executável com `pyinstaller medidados.spec`.
+- [ ] Testar o `Medidados.exe` em uma máquina limpa verificando:
+  - [ ] Carregamento dos filtros pela planilha `Medidores - 2026.xlsx`.
+  - [ ] Comunicação com a API (listagem e carga de dados por período).
+  - [ ] Carga manual de arquivos CSV/Excel (fluxo legado).
+- [ ] Atualizar o `instalador.bat` para copiar o pacote leve para a máquina do colaborador.
+
+## 5. Documentação para Usuários
+- [ ] Criar um guia rápido de uso (1 página) explicando:
+  - Necessidade de estar na rede da empresa ou conectado na **VPN** para acessar a API.
+  - Como filtrar por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`DD/MM/AAAA`).
+  - O que fazer caso a API esteja indisponível ou o medidor não seja encontrado.
