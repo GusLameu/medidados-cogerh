@@ -7,6 +7,8 @@ hiddenimports = [
     'matplotlib.backends.backend_tkagg',
     'mplcursors',
     'PIL._tkinter_finder',
+    'httpx',
+    'dotenv',
 ]
 
 a = Analysis(
@@ -26,7 +28,12 @@ a = Analysis(
         },
     },
     runtime_hooks=[],
-    excludes=[],
+    excludes=[
+        'oracledb',
+        'fastapi',
+        'uvicorn',
+        'api',
+    ],
     noarchive=False,
 )
 
