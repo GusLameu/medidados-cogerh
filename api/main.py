@@ -19,16 +19,18 @@ app = FastAPI(
     version="1.0.0",
 )
 
-cors_origins_raw = os.getenv("MEDIDADOS_CORS_ORIGINS", "*").strip()
-cors_origins = [o.strip() for o in cors_origins_raw.split(",") if o.strip()] or ["*"]
+cors_origins_raw = os.getenv("MEDIDADOS_CORS_ORIGINS", "").strip()
+cors_origins = [o.strip() for o in cors_origins_raw.split(",") if o.strip()]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if cors_origins:
+    allow_credentials = "*" not in cors_origins
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=allow_credentials,
+        allow_methods=["GET"],
+        allow_headers=["X-API-Key", "Content-Type"],
+    )
 
 app.include_router(medidores_router)
 
