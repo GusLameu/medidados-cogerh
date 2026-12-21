@@ -12,7 +12,7 @@ import threading
 import tempfile
 import os
 
-from src.services.database import fetch_medidor_data, get_medidor_serial_map
+from src.services.api_client import fetch_medidor_data, get_medidor_serial_map
 from src.services.data_processing import DataProcessingService
 from src.services.medidor_lookup import MedidorLookupService
 from src.utils.helpers import resource_path
