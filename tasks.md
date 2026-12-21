@@ -28,17 +28,17 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
 - [ ] Configurar HTTPS (ou acesso via rede interna/VPN) para o endereço da API.
 
 ## 4. Empacotamento e Distribuição do Executável (`.exe`)
-- [ ] Atualizar o `medidados.spec` (PyInstaller) removendo a necessidade de empacotar `instantclient_23_26` e `oracledb`.
-- [ ] Incluir apenas `Medidores - 2026.xlsx`, `logo.ico` e a URL/chave da API no pacote de distribuição.
+- [x] Atualizar o `medidados.spec` (PyInstaller) removendo a necessidade de empacotar `instantclient_23_26` e `oracledb` (`excludes=['oracledb', 'fastapi', 'uvicorn', 'api']` e `hiddenimports` de `httpx` e `dotenv`).
+- [ ] Incluir apenas `Medidores - 2026.xlsx`, `logo.ico`, `src/core/column_mappings.json` e o `.env` do cliente (URL/chave da API) no pacote de distribuição.
 - [ ] Gerar o executável com `pyinstaller medidados.spec`.
 - [ ] Testar o `Medidados.exe` em uma máquina limpa verificando:
   - [ ] Carregamento dos filtros pela planilha `Medidores - 2026.xlsx`.
   - [ ] Comunicação com a API (listagem e carga de dados por período).
   - [ ] Carga manual de arquivos CSV/Excel (fluxo legado).
-- [ ] Atualizar o `instalador.bat` para copiar o pacote leve para a máquina do colaborador.
+- [x] Atualizar o `instalador.bat` local (arquivo ignorado pelo Git) para a v12 com aviso sobre o `.env` leve do cliente.
 
 ## 5. Documentação para Usuários
-- [ ] Criar um guia rápido de uso (1 página) explicando:
+- [x] Criar um guia rápido de uso (1 página) em `docs/GUIA_RAPIDO_USUARIOS.md` explicando:
   - Necessidade de estar na rede da empresa ou conectado na **VPN** para acessar a API.
   - Como filtrar por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`DD/MM/AAAA`).
   - O que fazer caso a API esteja indisponível ou o medidor não seja encontrado.
