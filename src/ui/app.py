@@ -296,7 +296,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         # Rodape
         ctk.CTkLabel(
             self, 
-            text="v11.0 | Medidados\nGustavo Lopes Lameu\nGEMED", 
+            text="v12.0 | Medidados\nGustavo Lopes Lameu\nGEMED", 
             font=("Arial", 10), 
             text_color="gray"
         ).pack(side="bottom", pady=15)

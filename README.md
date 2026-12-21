@@ -1,54 +1,80 @@
-# Medidados V7 - Análise de Medidores de Vazão
+# Medidados V12 - Análise de Medidores de Vazão
 
-Aplicativo desktop em Python para análise técnica de medidores de vazão da COGERH, com leitura de arquivos CSV/Excel, cálculo de métricas de vazão e qualidade e visualização em dashboards interativos (gráficos de linha e roscas). [file:2]
+Aplicativo desktop em Python para análise técnica de medidores de vazão da COGERH, com consulta via **API interna (FastAPI)** ao banco Oracle (`ELIPSECONSULTA`), leitura de arquivos CSV/Excel, detecção de anomalias no totalizado, cálculo de métricas de vazão e qualidade e visualização em dashboards interativos (gráficos de linha e roscas).
 
 ## Funcionalidades
 
-- Consulta direta ao banco de dados **Oracle** (`ELIPSECONSULTA`) com filtros por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`Data Inicial` / `Data Final`).
-- Leitura de arquivos locais de medidores (CSV, XLS, XLSX).
-- Identificação automática do tipo e modelo do medidor a partir do número de série.
+- Consulta de dados via **API REST interna (FastAPI)** conectada ao banco **Oracle** (`ELIPSECONSULTA`), com filtros por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`Data Inicial` / `Data Final`).
+- Leitura de arquivos locais de medidores (CSV, XLS, XLSX) via drag and drop ou seleção de arquivo.
+- Identificação automática do tipo, modelo e bacia do medidor a partir do número de série.
 - Cálculo de métricas de vazão (faixas, média, acumulado).
+- Detecção automática de anomalias no totalizado com janela dedicada de inspeção.
 - Análise de qualidade de sinal e status hidráulico.
+- Tela de instruções integrada ao aplicativo.
 - Dashboard interativo com:
   - gráfico principal de vazão / velocidade / volume (conforme modelo),
   - gráficos de rosca para qualidade e status,
   - tela detalhada por modelo (ex.: NF750).
-- Suporte a layout simplificado para o modelo MV145, com foco em vazão e volume. [file:12][file:8]
+- Suporte a layout simplificado para o modelo MV145, com foco em vazão e volume.
 
-## Novidades da versão 7.0 (final)
+## Novidades da versão 12.0
 
-- Barra lateral unificada entre os modelos, mantendo o layout clássico, com tratamento específico para o MV145 (sem campo de “Totalizado” quando não há acumulado disponível). [file:12]
-- Aperfeiçoamento do dashboard simplificado do MV145, exibindo apenas as métricas relevantes (vazão/volume e período da campanha). [file:12][file:16]
-- Melhoria na lógica de cálculo de métricas gerais (`calculate_dashboard_metrics`), tornando o uso de indicadores como período e número de série mais robusto. [file:8]
-- Ajuste no fluxo de fechamento da janela de dashboard, evitando encerramento indevido da aplicação principal ao sair do dashboard. [file:12]
-- Refino da experiência de hover nos gráficos (linha vertical, tooltip de vazão/velocidade/volume e interações com roscas). [file:12]
+- **Arquitetura com API interna (FastAPI):** criação do backend em `api/` para centralizar o acesso ao Oracle (`ELIPSECONSULTA`) com autenticação via header `X-API-Key`, CORS configurável e endpoints padronizados (`/health`, `/medidores/tabelas`, `/medidores/seriais`, `/medidores/{medidor}/dados`).
+- **Cliente desktop desacoplado do Oracle:** criação de `src/services/api_client.py` (usando `httpx`) mantendo a mesma interface pública de `src/services/database.py`, permitindo distribuir o cliente sem `oracledb` nem credenciais do banco.
+- **Dependências separadas:** `requirements.txt` enxuto para o cliente desktop e `requirements-api.txt` dedicado ao servidor da API.
+- **Configuração por ambiente:** `.env.example` atualizado com `MEDIDADOS_API_URL` e `MEDIDADOS_API_KEY` para o cliente e variáveis `ORACLE_*` comentadas para o servidor.
+- **Funcionalidades acumuladas recentes (v11+):** tela de instruções integrada, detecção de anomalias no totalizado com janela dedicada, confirmação de exportação e refatoração modular da UI.
 
 ## Estrutura do projeto
 
 ```text
 .
-├── main.py                # Ponto de entrada da aplicação
+├── main.py                # Ponto de entrada da aplicação desktop
 ├── medidados.spec         # Configuração do PyInstaller para gerar o .exe
 ├── Medidores - 2026.xlsx  # Base de lookup de medidores (NUMERO_SERIE, TIPO, MODELO)
 ├── logo.ico               # Ícone da aplicação
-├── requirements.txt       # Dependências Python
+├── .env.example           # Modelo de variáveis de ambiente (cliente e servidor)
+├── requirements.txt       # Dependências do cliente desktop
+├── requirements-api.txt   # Dependências do servidor FastAPI
+├── tasks.md               # Plano de distribuição interna (arquitetura com API)
+├── api/
+│   ├── main.py            # Aplicação FastAPI (/health e rotas de medidores)
+│   ├── schemas.py         # Schemas Pydantic de resposta
+│   ├── security.py        # Validação do header X-API-Key
+│   └── routers/
+│       └── medidores.py   # Endpoints /medidores/*
 └── src/
     ├── core/
+    │   ├── column_mappings.json       # Mapeamento de colunas por modelo
     │   └── config.py                  # Configurações globais (MAPA_COLUNAS, cores, modelos)
     ├── services/
-    │   ├── database.py                # Integração com banco Oracle (oracledb)
+    │   ├── anomaly_detection.py       # Detecção de anomalias no totalizado
+    │   ├── api_client.py              # Cliente HTTP para a API interna (httpx)
+    │   ├── database.py                # Integração com banco Oracle (usada no servidor da API)
     │   ├── data_processing.py         # Carregamento, limpeza e cálculo de métricas
     │   └── medidor_lookup.py          # Lookup de tipo/modelo/bacia via número de série
     ├── ui/
-    │   ├── app.py                     # Janela inicial (drag and drop / seleção de arquivo)
+    │   ├── app.py                     # Janela inicial (consulta API / drag and drop)
+    │   ├── anomalies_window.py        # Janela de análise de anomalias
     │   ├── dashboard_window.py        # Dashboard principal (layouts completo / simplificado)
-    │   └── detailed_dashboard_window.py  # Tela de detalhamento por modelo
+    │   ├── detailed_dashboard_window.py # Tela de detalhamento por modelo
+    │   ├── instructions_window.py     # Tela de instruções de uso
+    │   ├── components/
+    │   │   └── confirmation_dialog.py # Diálogo de confirmação
+    │   └── dashboard/
+    │       ├── chart_builder.py       # Construção de gráficos principais
+    │       ├── hover_controller.py    # Controle de hover e tooltips
+    │       ├── pie_chart_builder.py   # Construção dos gráficos de rosca
+    │       ├── sidebar.py             # Barra lateral do dashboard
+    │       └── types.py               # Tipos compartilhados do dashboard
     └── utils/
         ├── helpers.py                 # Funções utilitárias (resource_path para PyInstaller)
         └── logger.py                  # Configuração de logging da aplicação
 ```
 
 ## Como executar em desenvolvimento
+
+### Cliente desktop
 
 1. Clonar o repositório:
 
@@ -57,26 +83,48 @@ git clone https://github.com/GusLameu/medidados-cogerh.git
 cd medidados-cogerh
 ```
 
-2. Criar e ativar um ambiente virtual (opcional, mas recomendado).
+2. Criar e ativar um ambiente virtual (opcional, mas recomendado):
 
-3. Instalar as dependências:
+```bash
+py -m venv .venv
+.venv\Scripts\activate
+```
+
+3. Instalar as dependências do cliente:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-> 💡 Se estiver usando **Python 3.14+** e encontrar erros de compatibilidade, crie um ambiente virtual primeiro:
-> ```bash
-> py -m venv .venv
-> .venv\Scripts\activate
-> pip install -r requirements.txt
-> ```
-
 4. Garantir que o arquivo `Medidores - 2026.xlsx` esteja na raiz do projeto (mesmo nível de `main.py`).
 
-5. Configurar o arquivo `.env` na raiz do projeto para habilitar a consulta ao banco Oracle:
+5. Criar o arquivo `.env` a partir de `.env.example` e configurar a URL/chave da API interna:
 
 ```env
+MEDIDADOS_API_URL=http://localhost:8000
+MEDIDADOS_API_KEY=sua-chave-interna
+```
+
+6. Executar a aplicação:
+
+```bash
+python main.py
+```
+
+### Servidor da API interna (FastAPI)
+
+No servidor (ou máquina de desenvolvimento) com acesso ao banco Oracle:
+
+1. Instalar as dependências da API:
+
+```bash
+pip install -r requirements-api.txt
+```
+
+2. Configurar no `.env` do servidor as variáveis `ORACLE_*` (e `MEDIDADOS_API_KEY` se usar autenticação):
+
+```env
+MEDIDADOS_API_KEY=sua-chave-interna
 ORACLE_HOST=seu_host
 ORACLE_PORT=1521
 ORACLE_SERVICE_NAME=seu_service_name
@@ -87,10 +135,10 @@ ORACLE_SCHEMA=ELIPSECONSULTA
 ORACLE_CLIENT_LIB_DIR=C:\oracle\instantclient-basic-23.26.4.0.0\instantclient_23_26
 ```
 
-6. Executar a aplicação:
+3. Subir a API com `uvicorn`:
 
 ```bash
-python main.py
+uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
 ## Como gerar o executável (.exe)
@@ -111,21 +159,22 @@ pyinstaller medidados.spec
 
 3. O executável será gerado na pasta `dist/Medidados/` (Windows). Dentro dela haverá o `Medidados.exe` e os arquivos necessários.
 
-> Observação: o projeto usa `resource_path()` para encontrar `logo.ico` e `Medidores - 2026.xlsx` tanto em ambiente de desenvolvimento quanto no `.exe`. [file:14][file:7]
+> Observação: o projeto usa `resource_path()` para encontrar `logo.ico` e `Medidores - 2026.xlsx` tanto em ambiente de desenvolvimento quanto no `.exe`.
 
 ## Requisitos
 
 - Python 3.11 ou superior.
 - Windows (testado em ambiente corporativo GEMED).
+- Acesso à rede interna / VPN para consumir a API do Medidados (no modo consulta ao banco).
 
 ## Status do projeto
 
-- **Versão atual:** v7.0 (final)
-- **Foco atual:** estabilização da versão final, melhorias incrementais de UX e manutenção. [file:2][file:12]
+- **Versão atual:** v12.0
+- **Foco atual:** implantação da API interna em servidor dedicado, empacotamento leve do `.exe` (sem Instant Client) e documentação rápida para os usuários (acompanhamento em `tasks.md`).
 
 ## Ideias futuras
 
-- Integração direta com banco de dados (substituir leitura manual de arquivos).
 - Novos dashboards específicos por modelo (além dos já existentes).
 - Tela de configuração para faixas de qualidade / status hidráulico.
 - Exportação avançada de relatórios (PDF com gráficos e indicadores consolidados).
+- Evolução da autenticação da API interna (integração com usuário/AD).
