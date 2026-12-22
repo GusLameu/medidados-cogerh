@@ -1,5 +1,7 @@
 # Dados locais
 .env
+.env.*
+!.env.example
 Medidores - 2026.xlsx
 Medidores-2026.xlsx
 logo.ico

@@ -1034,7 +1034,7 @@
             </div>
             <div class="req-card">
               <strong>Dependências</strong>
-              Instaláveis via <code>requirements-api.txt</code> (<code>fastapi</code>, <code>uvicorn</code>, <code>oracledb</code>, <code>pandas</code>, <code>python-dotenv</code>).
+              Instaláveis via <code>requirements-api.lock</code> (lockfile com hashes de <code>fastapi</code>, <code>uvicorn</code>, <code>oracledb</code>, <code>pandas</code>, <code>python-dotenv</code>).
             </div>
             <div class="req-card">
               <strong>Oracle Instant Client</strong>
@@ -1054,11 +1054,11 @@
 cd medidados-cogerh
 python -m venv .venv
 # Ativar o ambiente virtual (.venv\Scripts\activate no Windows ou source .venv/bin/activate no Linux)
-pip install -r requirements-api.txt
+pip install --require-hashes -r requirements-api.lock
 uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
           </div>
           <p>
-            <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code>; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>); em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>pip install -r requirements-api.txt</code> e expor a porta <code>8000</code>.
+            <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code>; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>); em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>pip install --require-hashes -r requirements-api.lock</code> e expor a porta <code>8000</code>.
           </p>
           <div class="callout callout-warn">
             <span class="callout-icon" aria-hidden="true">!</span>
@@ -1121,6 +1121,16 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                   <td>Caminho do Oracle Instant Client (Oracle 11g ou anterior).</td>
                 </tr>
                 <tr>
+                  <td><code>ORACLE_CONNECT_TIMEOUT</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Timeout de conexão com o Oracle em segundos (padrão: <code>10</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>ORACLE_CALL_TIMEOUT</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Timeout de execução de consultas em segundos (padrão: <code>60</code>).</td>
+                </tr>
+                <tr>
                   <td><code>MEDIDADOS_API_KEY</code></td>
                   <td><span class="badge badge-req">Sim</span></td>
                   <td>Chave aleatória forte exigida no header <code>X-API-Key</code>.</td>
@@ -1136,9 +1146,34 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                   <td>Origens permitidas (deixar vazio se usado apenas pelo app desktop).</td>
                 </tr>
                 <tr>
-                  <td><code>MEDIDADOS_ALLOW_NO_AUTH</code></td>
+                  <td><code>MEDIDADOS_ENABLE_DOCS</code></td>
                   <td><span class="badge badge-opt">Opcional</span></td>
-                  <td>Desativa a autenticação apenas em desenvolvimento. <strong>Manter desabilitado em produção.</strong></td>
+                  <td>Expõe <code>/docs</code>, <code>/redoc</code> e <code>/openapi.json</code> (padrão: <code>false</code>). Habilitar apenas em ambiente controlado.</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_MAX_LIMIT</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Teto máximo de linhas por consulta em <code>/medidores/{medidor}/dados</code> (padrão: <code>100000</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_DEFAULT_LIMIT</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Limite aplicado quando o cliente não informa <code>limit</code> (padrão: <code>50000</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_MAX_DATE_RANGE_DAYS</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Período máximo em dias entre <code>data_inicio</code> e <code>data_fim</code> (padrão: <code>3660</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_RATE_LIMIT_REQUESTS</code><br /><code>MEDIDADOS_HEALTH_RATE_LIMIT_REQUESTS</code><br /><code>MEDIDADOS_RATE_LIMIT_WINDOW_SECONDS</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Rate limit em memória por IP: requisições gerais (padrão: <code>120</code>), requisições de health (padrão: <code>30</code>) e janela em segundos (padrão: <code>60</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_HEALTH_CACHE_SECONDS</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Tempo de cache do resultado do Oracle no <code>/health</code> em segundos (padrão: <code>15</code>; <code>0</code> desativa).</td>
                 </tr>
               </tbody>
             </table>
@@ -1174,7 +1209,12 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                 <tr>
                   <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/health</code></div></td>
                   <td><span class="badge badge-open">Não</span></td>
-                  <td>Verifica status da API e conexão com o Oracle.</td>
+                  <td>Verifica status da API e conexão com o Oracle (resultado em cache curto, com rate limit específico).</td>
+                </tr>
+                <tr>
+                  <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/health/live</code></div></td>
+                  <td><span class="badge badge-open">Não</span></td>
+                  <td>Verificação leve de liveness, sem acesso ao Oracle.</td>
                 </tr>
                 <tr>
                   <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/medidores/tabelas</code></div></td>
@@ -1189,7 +1229,7 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                 <tr>
                   <td><div class="endpoint"><span class="badge badge-get">GET</span><code>/medidores/{medidor}/dados</code></div></td>
                   <td><span class="badge badge-auth">X-API-Key</span></td>
-                  <td>Consulta leituras por período (<code>data_inicio</code>, <code>data_fim</code>, <code>limit</code>).</td>
+                  <td>Consulta leituras por período (<code>data_inicio</code>, <code>data_fim</code>, <code>limit</code>), respeitando limites máximos de linhas e de período.</td>
                 </tr>
               </tbody>
             </table>
@@ -1197,7 +1237,9 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
 
           <ul class="plain" style="margin-top:14px;">
             <li><strong>Acesso restrito à rede interna / VPN</strong> — não expor a API para a internet.</li>
-            <li><strong>HTTPS recomendado:</strong> publicar via proxy reverso interno (Nginx, IIS ou Caddy) apontando para a porta <code>8000</code>, evitando tráfego da <code>X-API-Key</code> em texto puro.</li>
+            <li><strong>HTTPS obrigatório fora de localhost:</strong> publicar via proxy reverso interno (Nginx, IIS ou Caddy) com HTTPS apontando para a porta <code>8000</code>. O cliente desktop bloqueia URLs <code>http://</code> que não sejam <code>localhost</code>/<code>127.0.0.1</code>/<code>::1</code>, evitando tráfego da <code>X-API-Key</code> em texto puro.</li>
+            <li><strong>Documentação interativa desabilitada por padrão:</strong> <code>/docs</code>, <code>/redoc</code> e <code>/openapi.json</code> só são expostos com <code>MEDIDADOS_ENABLE_DOCS=true</code>.</li>
+            <li><strong>Proteções ativas:</strong> rate limit em memória por IP, limite máximo de linhas/período nas consultas, timeout de conexão e execução no Oracle, cabeçalhos de segurança e erros internos sem detalhes técnicos (apenas código de referência).</li>
             <li><strong>Auditoria:</strong> a API já registra em log IP de origem, endpoint, medidor, período consultado, status HTTP e total de linhas retornadas.</li>
           </ul>
 
@@ -1232,11 +1274,14 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
 
           <p style="margin-top:16px;"><strong>Validação rápida após o deploy:</strong></p>
           <div class="code-block">
-            <pre><code># 1) Saúde da API (sem autenticação)
-curl http://&lt;servidor&gt;:8000/health
+            <pre><code># 1) Liveness da API (sem acesso ao Oracle e sem autenticação)
+curl https://&lt;servidor-interno&gt;/health/live
 
-# 2) Teste autenticado (deve listar as tabelas de medidores)
-curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" http://&lt;servidor&gt;:8000/medidores/tabelas</code></pre>
+# 2) Saúde da API + Oracle (sem autenticação, com cache curto)
+curl https://&lt;servidor-interno&gt;/health
+
+# 3) Teste autenticado (deve listar as tabelas de medidores)
+curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" https://&lt;servidor-interno&gt;/medidores/tabelas</code></pre>
           </div>
         </section>
 
@@ -1246,7 +1291,7 @@ curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" http://&lt;servidor&gt;:8000/medi
             <h2 id="titulo-entregaveis">Entregáveis Esperados</h2>
           </div>
           <ul class="checklist">
-            <li><span class="box-icon" aria-hidden="true"></span><span>URL interna final da API (ex.: <code>https://medidados-api.cogerh.local</code> ou <code>http://&lt;ip-interno&gt;:8000</code>).</span></li>
+            <li><span class="box-icon" aria-hidden="true"></span><span>URL interna final da API com HTTPS (ex.: <code>https://medidados-api.cogerh.local</code>) e configuração de proxy reverso se aplicável.</span></li>
             <li><span class="box-icon" aria-hidden="true"></span><span>Confirmação de que <code>GET /health</code> retorna <code>{"status": "ok", "oracle": true}</code>.</span></li>
             <li><span class="box-icon" aria-hidden="true"></span><span>Confirmação de acessibilidade a partir das estações da rede <strong>GEMED / VPN</strong>.</span></li>
             <li><span class="box-icon" aria-hidden="true"></span><span>Envio seguro da <code>MEDIDADOS_API_KEY</code> configurada para uso no <code>.env</code> do cliente desktop.</span></li>
@@ -1260,7 +1305,7 @@ curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" http://&lt;servidor&gt;:8000/medi
           </div>
           <ul class="ref-list">
             <li><strong>Repositório:</strong> <a href="https://github.com/GusLameu/medidados-cogerh" target="_blank" rel="noopener noreferrer">https://github.com/GusLameu/medidados-cogerh</a> (branch <code>main</code>).</li>
-            <li><strong>Dependências do servidor:</strong> <code>requirements-api.txt</code>.</li>
+            <li><strong>Dependências do servidor:</strong> <code>requirements-api.lock</code> (lockfile com hashes; declaração em <code>requirements-api.txt</code>).</li>
             <li><strong>Modelo de variáveis de ambiente:</strong> <code>.env.example</code>.</li>
             <li><strong>Plano de distribuição interna:</strong> <code>tasks.md</code>.</li>
             <li><strong>Guia rápido de usuários:</strong> <code>docs/GUIA_RAPIDO_USUARIOS.md</code>.</li>

@@ -13,6 +13,12 @@ class HealthResponse(BaseModel):
     oracle: bool = Field(..., description="Indica se a conexão com o Oracle está ativa.")
 
 
+class LivenessResponse(BaseModel):
+    """Resposta do endpoint leve de liveness (sem consulta ao Oracle)."""
+
+    status: str = Field(..., examples=["ok"])
+
+
 class TablesResponse(BaseModel):
     """Lista de tabelas de medidores disponíveis."""
 

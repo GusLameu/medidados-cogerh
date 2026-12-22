@@ -8,15 +8,19 @@ permitindo que o cliente desktop opere sem conexão direta ao Oracle.
 from __future__ import annotations
 
 import logging
+import math
 import os
 from dataclasses import dataclass
 from typing import Any, Optional
+from urllib.parse import quote, urlparse
 
 import httpx
 import pandas as pd
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 @dataclass(frozen=True)
@@ -26,6 +30,21 @@ class ApiConfig:
     base_url: str
     api_key: str = ""
     timeout: float = 30.0
+
+    def __post_init__(self) -> None:
+        """Valida URL, transporte seguro e timeout da API."""
+        cleaned = (self.base_url or "").strip().rstrip("/")
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("MEDIDADOS_API_URL deve ser uma URL válida (http/https).")
+        if parsed.username or parsed.password:
+            raise ValueError("MEDIDADOS_API_URL não deve conter credenciais embutidas.")
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme == "http" and host not in _LOCAL_HOSTS:
+            raise ValueError("MEDIDADOS_API_URL deve usar HTTPS fora de localhost.")
+        if not math.isfinite(self.timeout) or self.timeout <= 0:
+            raise ValueError("MEDIDADOS_API_TIMEOUT deve ser um número maior que zero.")
+        object.__setattr__(self, "base_url", cleaned)
 
     @classmethod
     def from_env(cls) -> ApiConfig:
@@ -37,7 +56,11 @@ class ApiConfig:
                 "Variável de ambiente obrigatória ausente no .env: MEDIDADOS_API_URL"
             )
         api_key = os.getenv("MEDIDADOS_API_KEY", "").strip()
-        timeout = float(os.getenv("MEDIDADOS_API_TIMEOUT", "30.0"))
+        timeout_raw = os.getenv("MEDIDADOS_API_TIMEOUT", "30.0").strip() or "30.0"
+        try:
+            timeout = float(timeout_raw)
+        except ValueError as exc:
+            raise ValueError("MEDIDADOS_API_TIMEOUT deve ser numérico.") from exc
         return cls(base_url=base_url, api_key=api_key, timeout=timeout)
 
     @property
@@ -49,7 +72,12 @@ class ApiConfig:
 
 
 def _build_client(cfg: ApiConfig) -> httpx.Client:
-    return httpx.Client(base_url=cfg.base_url, headers=cfg.headers, timeout=cfg.timeout)
+    return httpx.Client(
+        base_url=cfg.base_url,
+        headers=cfg.headers,
+        timeout=cfg.timeout,
+        follow_redirects=False,
+    )
 
 
 def test_connection(config: Optional[ApiConfig] = None) -> bool:
@@ -109,10 +137,17 @@ def fetch_medidor_data(
         params["limit"] = int(limit)
 
     with _build_client(cfg) as client:
-        resp = client.get(f"/medidores/{table_name}/dados", params=params)
+        encoded_table = quote(table_name, safe="")
+        resp = client.get(f"/medidores/{encoded_table}/dados", params=params)
         if resp.status_code == 404:
             detail = resp.json().get("detail", f"Tabela '{table_name}' não encontrada.")
             raise ValueError(detail)
+        if resp.status_code in (401, 403):
+            raise PermissionError("Chave de API inválida ou sem permissão.")
+        if resp.status_code == 429:
+            raise RuntimeError(
+                "Limite de requisições da API excedido. Tente novamente em instantes."
+            )
         resp.raise_for_status()
         payload = resp.json()
 
