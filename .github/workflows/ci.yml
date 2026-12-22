@@ -34,7 +34,9 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Auditoria de dependências (CVEs)
-        run: python -m pip_audit --progress-spinner off
+        # CVE-2026-137940: Pillow sem versão corrigida (13.0.0 é a última).
+        # Remover esta exceção quando o upstream publicar uma correção.
+        run: python -m pip_audit --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Análise estática de segurança (Bandit)
         run: python -m bandit -r api src main.py -ll -q
