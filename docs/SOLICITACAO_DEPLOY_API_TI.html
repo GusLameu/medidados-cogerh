@@ -971,7 +971,7 @@
         </div>
         <div class="meta-item">
           <strong>Data da Solicitação</strong>
-          <time datetime="2026-12-21">21/12/2026</time>
+          <time datetime="2026-12-22">22/12/2026</time>
         </div>
         <div class="meta-item">
           <strong>Solicitante</strong>
@@ -1069,11 +1069,11 @@
 cd medidados-cogerh
 python -m venv .venv
 # Ativar o ambiente virtual (.venv\Scripts\activate no Windows ou source .venv/bin/activate no Linux)
-pip install --require-hashes -r requirements-api.lock
+python -m pip install --require-hashes -r requirements-api.lock
 uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
           </div>
           <p>
-            <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code>; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>); em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>pip install --require-hashes -r requirements-api.lock</code> e expor a porta <code>8000</code>.
+            <strong>Formas de manter o serviço ativo:</strong> no Linux, criar unidade <code>systemd</code> apontando para o executável do <code>uvicorn</code> dentro do <code>.venv</code> e com <code>WorkingDirectory</code> na raiz do repositório; no Windows Server, registrar como serviço (ex.: <code>NSSM</code> ou <code>sc.exe</code>) com diretório de trabalho na raiz do projeto; em Docker, empacotar a aplicação em imagem base <code>python:3.11-slim</code> com <code>python -m pip install --require-hashes -r requirements-api.lock</code> e expor a porta <code>8000</code>. O diretório de trabalho na raiz é importante para que o <code>.env</code> do servidor seja carregado corretamente.
           </p>
           <div class="callout callout-warn">
             <span class="callout-icon" aria-hidden="true">!</span>
@@ -1113,7 +1113,7 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                 </tr>
                 <tr>
                   <td><code>ORACLE_PORT</code></td>
-                  <td><span class="badge badge-req">Sim</span></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
                   <td>Porta do Oracle (padrão: <code>1521</code>).</td>
                 </tr>
                 <tr>
@@ -1133,8 +1133,8 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                 </tr>
                 <tr>
                   <td><code>ORACLE_SCHEMA</code></td>
-                  <td><span class="badge badge-req">Sim</span></td>
-                  <td>Esquema das tabelas (<code>ELIPSECONSULTA</code>).</td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Esquema das tabelas (padrão: <code>ELIPSECONSULTA</code>).</td>
                 </tr>
                 <tr>
                   <td><code>ORACLE_CLIENT_LIB_DIR</code></td>
@@ -1266,7 +1266,7 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
             <li><strong>HTTPS obrigatório fora de localhost:</strong> publicar via proxy reverso interno (Nginx, IIS ou Caddy) com HTTPS apontando para a porta <code>8000</code>. O cliente desktop bloqueia URLs <code>http://</code> que não sejam <code>localhost</code>/<code>127.0.0.1</code>/<code>::1</code>, evitando tráfego da <code>X-API-Key</code> em texto puro.</li>
             <li><strong>Documentação interativa desabilitada por padrão:</strong> <code>/docs</code>, <code>/redoc</code> e <code>/openapi.json</code> só são expostos com <code>MEDIDADOS_ENABLE_DOCS=true</code>.</li>
             <li><strong>Proteções ativas:</strong> rate limit em memória por IP, limite máximo de linhas/período nas consultas, timeout de conexão e execução no Oracle, cabeçalhos de segurança e erros internos sem detalhes técnicos (apenas código de referência).</li>
-            <li><strong>Auditoria:</strong> a API já registra em log IP de origem, endpoint, medidor, período consultado, status HTTP e total de linhas retornadas.</li>
+            <li><strong>Auditoria:</strong> a API já registra em log IP de origem, endpoint/medidor, período consultado, resultado/status da consulta e total de linhas retornadas.</li>
           </ul>
 
           <p style="margin-top:16px;"><strong>Fluxos de rede necessários:</strong></p>
