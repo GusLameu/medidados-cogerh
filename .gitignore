@@ -21,10 +21,23 @@ env/
 # Build / empacotamento
 build/
 dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
 
-# Arquivos do sistema / IDE
+# Ferramentas de teste / análise estática
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Arquivos do sistema / IDE / temporários
 .vscode/
 .idea/
 *.log
 .DS_Store
 Thumbs.db
+desktop.ini
+~$*
