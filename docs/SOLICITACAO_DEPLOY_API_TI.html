@@ -157,6 +157,20 @@
       box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
     }
 
+    .back-link {
+      margin-left: auto;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 255, 255, 0.45);
+      text-underline-offset: 3px;
+    }
+
+    .back-link:hover {
+      text-decoration-color: #ffffff;
+    }
+
     .hero h1 {
       position: relative;
       z-index: 1;
@@ -931,6 +945,7 @@
     <header class="hero">
       <div class="hero-top">
         <span class="tag"><span class="dot" aria-hidden="true"></span>Solicitação Técnica • TI / Infraestrutura</span>
+        <a class="back-link" href="index.html">← Voltar à central de documentos</a>
       </div>
       <h1>Hospedagem da API Interna — Medidados V12</h1>
       <p class="hero-subtitle">
@@ -1063,6 +1078,12 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
           <div class="callout callout-warn">
             <span class="callout-icon" aria-hidden="true">!</span>
             <p>
+              <strong>Proxy reverso HTTPS:</strong> ao publicar atrás de Nginx, IIS ou Caddy, inicie o Uvicorn com <code>--proxy-headers --forwarded-allow-ips=&lt;IP-do-proxy&gt;</code> para que o rate limit por IP e o registro de auditoria utilizem o IP real do cliente.
+            </p>
+          </div>
+          <div class="callout callout-warn">
+            <span class="callout-icon" aria-hidden="true">!</span>
+            <p>
               <strong>Observação sobre Docker:</strong> o repositório não inclui <code>Dockerfile</code>; caso a TI opte por container, a imagem deve ser construída com base no comando de inicialização acima, mantendo o arquivo <code>.env</code> montado/variável de ambiente no container.
             </p>
           </div>
@@ -1164,6 +1185,11 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000</code></pre>
                   <td><code>MEDIDADOS_MAX_DATE_RANGE_DAYS</code></td>
                   <td><span class="badge badge-opt">Opcional</span></td>
                   <td>Período máximo em dias entre <code>data_inicio</code> e <code>data_fim</code> (padrão: <code>3660</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>MEDIDADOS_RATE_LIMIT_ENABLED</code></td>
+                  <td><span class="badge badge-opt">Opcional</span></td>
+                  <td>Ativa o rate limit em memória por IP (padrão: <code>true</code>). Manter habilitado em produção.</td>
                 </tr>
                 <tr>
                   <td><code>MEDIDADOS_RATE_LIMIT_REQUESTS</code><br /><code>MEDIDADOS_HEALTH_RATE_LIMIT_REQUESTS</code><br /><code>MEDIDADOS_RATE_LIMIT_WINDOW_SECONDS</code></td>
@@ -1306,9 +1332,11 @@ curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" https://&lt;servidor-interno&gt;/
           <ul class="ref-list">
             <li><strong>Repositório:</strong> <a href="https://github.com/GusLameu/medidados-cogerh" target="_blank" rel="noopener noreferrer">https://github.com/GusLameu/medidados-cogerh</a> (branch <code>main</code>).</li>
             <li><strong>Dependências do servidor:</strong> <code>requirements-api.lock</code> (lockfile com hashes; declaração em <code>requirements-api.txt</code>).</li>
-            <li><strong>Modelo de variáveis de ambiente:</strong> <code>.env.example</code>.</li>
+            <li><strong>Modelo de variáveis de ambiente:</strong> <code>.env.example</code> (servidor e cliente) e <code>.env.cliente.example</code> (somente cliente desktop).</li>
+            <li><strong>Empacotamento do cliente:</strong> <code>scripts/preparar_pacote.py</code> valida os recursos do executável e grava o <code>.env</code> do cliente ao lado do <code>Medidados.exe</code>.</li>
             <li><strong>Plano de distribuição interna:</strong> <code>tasks.md</code>.</li>
             <li><strong>Guia rápido de usuários:</strong> <code>docs/GUIA_RAPIDO_USUARIOS.md</code>.</li>
+            <li><strong>Checklist de segurança:</strong> <code>docs/APROVACAO_SEGURANCA.html</code>.</li>
           </ul>
         </section>
       </main>

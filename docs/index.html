@@ -2,248 +2,208 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>Medidados — Aprovação de Segurança</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Central de documentos do Medidados V12: solicitação de hospedagem da API, checklist de segurança, guia rápido de usuários e repositório do projeto." />
+  <meta name="theme-color" content="#07364a" />
+  <title>Medidados V12 — Documentação</title>
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #111c30;
-      --card-2: #16243d;
-      --border: #24365a;
-      --text: #e6eefc;
-      --muted: #9db0d0;
-      --ok: #34d399;
-      --ok-bg: rgba(52, 211, 153, 0.12);
-      --accent: #60a5fa;
-      --warn: #fbbf24;
-      --danger: #f87171;
+      --primary: #0b4f6c;
+      --primary-dark: #07364a;
+      --accent: #01baef;
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #4b5563;
+      --border: #d8e1e8;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      min-height: 100vh;
+      padding: 24px 16px;
       font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-      background: radial-gradient(circle at top, #13213a 0%, var(--bg) 55%);
+      background: var(--bg);
       color: var(--text);
-      display: flex;
-      justify-content: center;
-      padding: 32px 16px;
+      line-height: 1.55;
     }
-    main { width: 100%; max-width: 760px; }
-    .card {
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 6px 24px rgba(11, 79, 108, 0.08);
     }
-    header { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
-    h1 { margin: 0 0 6px; font-size: 1.55rem; letter-spacing: -0.01em; }
-    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
-    .status {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
-      background: rgba(251, 191, 36, 0.12); color: var(--warn);
-      border: 1px solid rgba(251, 191, 36, 0.35); white-space: nowrap;
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #ffffff;
+      padding: 28px 32px;
+      border-bottom: 4px solid var(--accent);
     }
-    .status.approved { background: var(--ok-bg); color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
-    .status.error { background: rgba(248, 113, 113, 0.12); color: var(--danger); border-color: rgba(248, 113, 113, 0.4); }
-    .checks { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 10px; }
-    .checks li {
-      display: flex; gap: 12px; align-items: flex-start;
-      background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 13px 14px;
+
+    header .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
-    .check-icon {
-      flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
-      background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(52, 211, 153, 0.4);
-      display: grid; place-items: center; font-size: 0.78rem; font-weight: 700; margin-top: 1px;
+
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 26px;
+      font-weight: 700;
     }
-    .checks strong { display: block; font-size: 0.94rem; margin-bottom: 2px; }
-    .checks span { color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
-    .approval {
-      border-top: 1px solid var(--border); padding-top: 20px;
+
+    header p {
+      margin: 0;
+      font-size: 15px;
+      opacity: 0.92;
     }
-    .approval h2 { margin: 0 0 6px; font-size: 1.08rem; }
-    .approval p { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
-    .confirm-row {
-      display: flex; align-items: center; gap: 10px;
-      background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
-      cursor: pointer; user-select: none;
+
+    main {
+      padding: 28px 32px;
     }
-    .confirm-row input { width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer; flex: 0 0 auto; }
-    .confirm-row span { font-size: 0.9rem; }
-    button {
-      width: 100%; border: 0; border-radius: 12px; padding: 13px 16px;
-      font-size: 0.95rem; font-weight: 700; cursor: pointer;
-      background: linear-gradient(135deg, #22c55e, #0ea5e9); color: #04111f;
-      transition: transform 0.15s ease, opacity 0.15s ease;
+
+    h2 {
+      margin: 0 0 14px 0;
+      font-size: 18px;
+      color: var(--primary-dark);
+      border-bottom: 2px solid #e6eef3;
+      padding-bottom: 6px;
     }
-    button:hover:not(:disabled) { transform: translateY(-1px); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .note {
-      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
-      border: 1px dashed var(--border); color: var(--muted); font-size: 0.84rem; line-height: 1.45;
+
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
     }
-    .result {
-      margin-top: 14px; padding: 14px; border-radius: 12px; font-size: 0.86rem;
-      border: 1px solid var(--border); background: #0d1729; display: none;
+
+    .doc-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 16px 18px;
+      background: #fbfdfe;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 8px;
+      text-decoration: none;
+      color: inherit;
+      transition: box-shadow 0.15s ease, transform 0.15s ease;
     }
-    .result.success { display: block; border-color: rgba(52, 211, 153, 0.45); background: var(--ok-bg); }
-    .result.error { display: block; border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.1); }
-    .result pre {
-      margin: 10px 0 0; padding: 10px; border-radius: 8px; overflow: auto; max-height: 220px;
-      background: rgba(0, 0, 0, 0.3); color: #cfe0fb; font-size: 0.78rem; white-space: pre-wrap;
+
+    .doc-card:hover {
+      box-shadow: 0 4px 16px rgba(11, 79, 108, 0.12);
+      transform: translateY(-2px);
     }
-    footer { margin-top: 16px; text-align: center; color: #6f84a6; font-size: 0.76rem; }
-    @media (max-width: 520px) {
-      .card { padding: 20px; }
-      header { flex-direction: column; }
+
+    .doc-card:focus-visible {
+      outline: 3px solid rgba(1, 186, 239, 0.45);
+      outline-offset: 2px;
+    }
+
+    .doc-card strong {
+      color: var(--primary-dark);
+      font-size: 15px;
+    }
+
+    .doc-card span {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .doc-card .doc-type {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    footer {
+      padding: 16px 32px;
+      background: #f0f6f9;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 0;
+      }
+
+      .container {
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+      }
+
+      header, main, footer {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
     }
   </style>
-  <!--APPROVAL_CONFIG-->
 </head>
 <body>
-  <main>
-    <section class="card" aria-labelledby="titulo">
-      <header>
-        <div>
-          <h1 id="titulo">Checklist de Segurança</h1>
-          <p class="subtitle">Medidados — endurecimento da API, cliente desktop e cadeia de suprimentos</p>
-        </div>
-        <div id="statusPill" class="status" role="status">Aguardando aprovação</div>
-      </header>
+  <div class="container">
+    <header>
+      <span class="tag">Documentação • Medidados V12</span>
+      <h1>Medidados V12 — Central de Documentos</h1>
+      <p>Documentos técnicos e guias do aplicativo Medidados V12 (Equipe GEMED / COGERH).</p>
+    </header>
 
-      <ul class="checks">
-        <li>
-          <span class="check-icon" aria-hidden="true">✓</span>
-          <div>
-            <strong>Fase 1 — Endurecimento da API</strong>
-            <span>Rate limit por IP, limites de linhas e período, cache no /health, /health/live, docs/OpenAPI desativados, erros 500 sem vazamento, bypass de autenticação removido, validação de identificadores Oracle e timeouts.</span>
-          </div>
-        </li>
-        <li>
-          <span class="check-icon" aria-hidden="true">✓</span>
-          <div>
-            <strong>Fase 2 — Cliente desktop e segredos</strong>
-            <span>HTTPS obrigatório fora de localhost, redirecionamentos bloqueados, codificação de nomes de tabela na URL, arquivos temporários CSV seguros com limpeza automática e .env.* ignorado pelo Git.</span>
-          </div>
-        </li>
-        <li>
-          <span class="check-icon" aria-hidden="true">✓</span>
-          <div>
-            <strong>Fase 3 — Dependências e CI</strong>
-            <span>Versões fixadas, lockfiles com hashes SHA-256, workflow de testes + pip-audit + bandit, Actions fixadas por commit SHA, Dependabot e secret scanning com push protection habilitados.</span>
-          </div>
-        </li>
-        <li>
-          <span class="check-icon" aria-hidden="true">✓</span>
-          <div>
-            <strong>Testes e verificações</strong>
-            <span>25 testes unitários aprovados, pip-audit sem vulnerabilidades conhecidas, Bandit sem achados médios/altos e compilação sintática validada.</span>
-          </div>
-        </li>
-        <li>
-          <span class="check-icon" aria-hidden="true">✓</span>
-          <div>
-            <strong>Documentação e configuração</strong>
-            <span>README, tasks.md, .env.example e solicitação de deploy da TI atualizados para o novo comportamento de segurança.</span>
-          </div>
-        </li>
-      </ul>
+    <main>
+      <h2>Documentos disponíveis</h2>
+      <div class="doc-grid">
+        <a class="doc-card" href="SOLICITACAO_DEPLOY_API_TI.html">
+          <strong>Solicitação de Hospedagem — API Interna</strong>
+          <span>Documento técnico para abertura de chamado na TI: requisitos do servidor/VM, execução do serviço FastAPI, variáveis de ambiente, rede/segurança e entregáveis.</span>
+          <span class="doc-type">HTML • TI / Infraestrutura</span>
+        </a>
 
-      <div class="approval">
-        <h2>Aprovação final</h2>
-        <p>Ao confirmar, será executado o fluxo: commit em branch de segurança, push da branch, merge na <code>main</code> e push da <code>main</code>.</p>
-        <label class="confirm-row" for="confirmCheck">
-          <input type="checkbox" id="confirmCheck" />
-          <span>Aprovo o commit, o push e o merge na <code>main</code>.</span>
-        </label>
-        <button id="approveBtn" type="button" disabled>Confirmar aprovação</button>
-        <div id="resultBox" class="result" role="alert" aria-live="polite"></div>
-        <div id="staticNote" class="note">
-          Esta página está publicada estaticamente. Para aprovar e executar o fluxo Git, abra a versão servida pelo gate local de aprovação.
-        </div>
+        <a class="doc-card" href="APROVACAO_SEGURANCA.html">
+          <strong>Checklist de Segurança e Aprovação</strong>
+          <span>Resumo das fases de endurecimento da API, cliente desktop, dependências e CI, com checklist de verificação e aprovação do fluxo Git.</span>
+          <span class="doc-type">HTML • Segurança / Aprovação</span>
+        </a>
+
+        <a class="doc-card" href="GUIA_RAPIDO_USUARIOS.md">
+          <strong>Guia Rápido de Usuários</strong>
+          <span>Instruções de uso do Medidados V12: filtros por bacia, tipo de medidor e período, além de orientações em caso de indisponibilidade da API.</span>
+          <span class="doc-type">Markdown • Usuários</span>
+        </a>
+
+        <a class="doc-card" href="https://github.com/GusLameu/medidados-cogerh" target="_blank" rel="noopener noreferrer">
+          <strong>Repositório do Projeto</strong>
+          <span>Código-fonte, README, plano de distribuição interna (tasks.md) e histórico de versões no GitHub.</span>
+          <span class="doc-type">GitHub • Código</span>
+        </a>
       </div>
-      <footer>Medidados V12 — verificação de segurança</footer>
-    </section>
-  </main>
+    </main>
 
-  <script>
-    (function () {
-      const config = window.__APPROVAL_CONFIG__ || null;
-      const check = document.getElementById("confirmCheck");
-      const button = document.getElementById("approveBtn");
-      const statusPill = document.getElementById("statusPill");
-      const resultBox = document.getElementById("resultBox");
-      const staticNote = document.getElementById("staticNote");
-
-      if (config && config.endpoint) {
-        staticNote.style.display = "none";
-      } else {
-        button.disabled = true;
-        check.disabled = true;
-      }
-
-      check.addEventListener("change", function () {
-        if (config && config.endpoint) {
-          button.disabled = !check.checked;
-        }
-      });
-
-      function setStatus(text, className) {
-        statusPill.textContent = text;
-        statusPill.className = "status" + (className ? " " + className : "");
-      }
-
-      function showResult(ok, text, details) {
-        resultBox.className = "result " + (ok ? "success" : "error");
-        resultBox.innerHTML = "";
-        const msg = document.createElement("div");
-        msg.textContent = text;
-        resultBox.appendChild(msg);
-        if (details) {
-          const pre = document.createElement("pre");
-          pre.textContent = details;
-          resultBox.appendChild(pre);
-        }
-      }
-
-      button.addEventListener("click", async function () {
-        if (!config || !config.endpoint || !check.checked) return;
-        button.disabled = true;
-        check.disabled = true;
-        button.textContent = "Executando commit, push e merge...";
-        setStatus("Processando aprovação", "");
-        resultBox.className = "result";
-
-        try {
-          const response = await fetch(config.endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Approval-Token": config.token || ""
-            },
-            body: JSON.stringify({ approved: true })
-          });
-          const data = await response.json().catch(function () { return {}; });
-          if (!response.ok || !data.ok) {
-            throw new Error(data.message || ("Falha na aprovação (HTTP " + response.status + ")"));
-          }
-          setStatus("Aprovado e publicado", "approved");
-          button.textContent = "Aprovado";
-          showResult(true, data.message || "Commit, push e merge na main concluídos.", data.output || "");
-        } catch (err) {
-          setStatus("Falha na aprovação", "error");
-          button.textContent = "Aprovação não concluída";
-          button.disabled = true;
-          check.disabled = true;
-          showResult(false, err.message || "Erro ao executar aprovação.", err.stack || "");
-        }
-      });
-    })();
-  </script>
+    <footer>
+      <span>Medidados V12 — Equipe GEMED / COGERH</span>
+      <span>Documentação interna do projeto</span>
+    </footer>
+  </div>
 </body>
 </html>
