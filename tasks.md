@@ -23,14 +23,15 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
 - [x] Remover `oracledb` do `requirements.txt` do cliente (mantendo em `requirements-api.txt` separado para o servidor).
 
 ## 3. Segurança e Infraestrutura (Servidor)
-- [ ] Solicitar à TI um usuário Oracle dedicado **apenas de leitura (`SELECT`)** no esquema `ELIPSECONSULTA` para rodar exclusivamente no servidor da API.
+- [x] Confirmado na solicitação de deploy que o usuário Oracle existente possui acesso **exclusivamente de leitura (`SELECT`)** no esquema `ELIPSECONSULTA`; não é necessário criar novo usuário.
 - [ ] Hospedar a API em um servidor/VM interna da empresa (com `uvicorn` / Docker / serviço Windows) que já tenha acesso à porta `1521` do Oracle.
 - [x] Garantir que o `.env` do servidor (com credenciais Oracle) nunca seja versionado no Git (`.env` está no `.gitignore`).
-- [ ] Configurar HTTPS (ou acesso via rede interna/VPN) para o endereço da API.
+- [ ] Configurar HTTPS obrigatório fora de `localhost` (proxy reverso interno com `--proxy-headers` / `--forwarded-allow-ips`) e liberar acesso pela rede interna/VPN.
 - [x] Endurecimento da API (Fase 1): rate limit em memória por IP (geral e `/health`), limites máximo/padrão de linhas e período de datas, cache no `/health` + `/health/live` sem Oracle, docs/OpenAPI desabilitados por padrão, erros 500 sem vazamento de detalhes, remoção do `MEDIDADOS_ALLOW_NO_AUTH`, validação de identificadores Oracle e timeouts de conexão/consulta.
 - [x] Testes automatizados de segurança/limites da API em `tests/test_api_security.py`.
 - [x] Endurecimento do cliente desktop: HTTPS obrigatório fora de `localhost`, bloqueio de redirecionamentos, codificação de `table_name` na URL e limpeza segura de arquivos temporários CSV.
 - [x] Dependências fixadas com lockfiles e hashes SHA-256 (`requirements.lock`, `requirements-api.lock`, `requirements-dev.lock`), CI de testes/`pip-audit`/`bandit` e Dependabot configurado.
+- [x] PRs do Dependabot revisados e mergeados; lockfiles sincronizados (`pandas` 3.1.2 em `requirements.lock`/`requirements-build.lock` e `fastapi` 0.168.3 em `requirements-api.lock`). Exceção temporária no CI para `CVE-2026-137940` (Pillow 13.0.0 sem versão corrigida).
 - [x] Dependências de empacotamento isoladas em `requirements-build.txt`/`requirements-build.lock` (PyInstaller + dependências do cliente), sem misturar ao lock de desenvolvimento nem ao `.venv` do cliente.
 - [x] Actions do GitHub fixadas por commit SHA e `.env.*` (exceto `.env.example` e `.env.cliente.example`) incluído no `.gitignore`.
 
@@ -51,3 +52,5 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
   - Necessidade de estar na rede da empresa ou conectado na **VPN** para acessar a API.
   - Como filtrar por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`DD/MM/AAAA`).
   - O que fazer caso a API esteja indisponível ou o medidor não seja encontrado.
+- [x] Publicar a central de documentos no GitHub Pages (`docs/index.html`) como menu para a solicitação de deploy da TI, checklist de segurança, guia rápido e repositório.
+- [x] Atualizar a solicitação de deploy com variáveis de ambiente, cabeçalhos de proxy reverso, fluxo de segurança e referências ao empacotamento do cliente.
