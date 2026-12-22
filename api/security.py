@@ -28,18 +28,11 @@ def _load_allowed_keys() -> list[str]:
     return keys
 
 
-def _is_auth_bypass_allowed() -> bool:
-    """Permite desativar autenticação apenas explicitamente em desenvolvimento."""
-    return os.getenv("MEDIDADOS_ALLOW_NO_AUTH", "").strip().lower() in {"1", "true", "yes"}
-
-
 def verify_api_key(x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")) -> None:
-    """Valida o header `X-API-Key` contra as chaves configuradas no servidor."""
+    """Valida o header `X-API-Key` contra as chaves configuradas no servidor (sempre fail-closed)."""
     allowed_keys = _load_allowed_keys()
 
     if not allowed_keys:
-        if _is_auth_bypass_allowed():
-            return
         logger.error(
             "Nenhuma chave de API configurada (MEDIDADOS_API_KEY / MEDIDADOS_API_KEYS). "
             "Acesso bloqueado por segurança (fail-closed)."

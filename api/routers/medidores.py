@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from api import config
 from api.schemas import MedidorDataResponse, SerialMapResponse, TablesResponse
 from api.security import verify_api_key
 from src.services.database import (
@@ -17,6 +19,8 @@ from src.services.database import (
 )
 
 logger = logging.getLogger(__name__)
+
+_HTTP_422 = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 
 router = APIRouter(
     prefix="/medidores",
@@ -38,6 +42,58 @@ def _validate_date(value: Optional[str], param_name: str) -> Optional[str]:
             detail=f"Parâmetro '{param_name}' deve estar no formato DD/MM/YYYY.",
         ) from exc
     return cleaned
+
+
+def _validate_date_range(start_date: Optional[str], end_date: Optional[str]) -> None:
+    """Valida ordem e amplitude máxima do período consultado."""
+    if not start_date or not end_date:
+        return
+
+    start_dt = datetime.strptime(start_date, "%d/%m/%Y")
+    end_dt = datetime.strptime(end_date, "%d/%m/%Y")
+
+    if start_dt > end_dt:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Parâmetro 'data_inicio' deve ser anterior ou igual a 'data_fim'.",
+        )
+
+    max_days = config.max_date_range_days()
+    if (end_dt - start_dt).days + 1 > max_days:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Período máximo permitido é de {max_days} dias.",
+        )
+
+
+def _resolve_limit(limit: Optional[int]) -> int:
+    """Aplica limite padrão e garante o teto máximo configurado."""
+    max_limit = config.max_limit()
+    effective_limit = limit if limit is not None else config.default_limit()
+    if effective_limit > max_limit:
+        raise HTTPException(
+            status_code=_HTTP_422,
+            detail=f"Parâmetro 'limit' deve ser menor ou igual a {max_limit}.",
+        )
+    return effective_limit
+
+
+def _internal_error(operation: str, exc: Exception, ip: str, **context: Any) -> HTTPException:
+    """Registra o erro completo no servidor e devolve apenas um código de referência ao cliente."""
+    error_id = uuid.uuid4().hex[:12]
+    logger.error(
+        "Erro interno [%s] ao %s ip=%s contexto=%s: %s",
+        error_id,
+        operation,
+        ip,
+        context,
+        exc,
+        exc_info=True,
+    )
+    return HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail=f"Erro interno ao {operation}. Código de referência: {error_id}.",
+    )
 
 
 def _dataframe_to_records(df: pd.DataFrame) -> list[dict]:
@@ -66,11 +122,7 @@ def get_tabelas(request: Request) -> TablesResponse:
         logger.info("AUDIT GET /medidores/tabelas ip=%s total=%d", ip, len(tabelas))
         return TablesResponse(tabelas=tabelas, total=len(tabelas))
     except Exception as exc:
-        logger.exception("Erro ao listar tabelas de medidores (ip=%s).", ip)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro ao consultar tabelas no Oracle: {exc}",
-        ) from exc
+        raise _internal_error("listar tabelas de medidores", exc, ip) from exc
 
 
 @router.get("/seriais", response_model=SerialMapResponse)
@@ -82,11 +134,7 @@ def get_seriais(request: Request) -> SerialMapResponse:
         logger.info("AUDIT GET /medidores/seriais ip=%s total=%d", ip, len(seriais))
         return SerialMapResponse(seriais=seriais, total=len(seriais))
     except Exception as exc:
-        logger.exception("Erro ao consultar mapa de seriais (ip=%s).", ip)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro ao consultar seriais no Oracle: {exc}",
-        ) from exc
+        raise _internal_error("consultar mapa de seriais", exc, ip) from exc
 
 
 @router.get("/{medidor}/dados", response_model=MedidorDataResponse)
@@ -101,11 +149,13 @@ def get_medidor_dados(
     ip = _client_ip(request)
     start_date = _validate_date(data_inicio, "data_inicio")
     end_date = _validate_date(data_fim, "data_fim")
+    _validate_date_range(start_date, end_date)
+    effective_limit = _resolve_limit(limit)
 
     try:
         df = fetch_medidor_data(
             table_name=medidor,
-            limit=limit,
+            limit=effective_limit,
             start_date=start_date,
             end_date=end_date,
         )
@@ -116,17 +166,21 @@ def get_medidor_dados(
             ip,
             start_date,
             end_date,
-            limit,
+            effective_limit,
         )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
     except Exception as exc:
-        logger.exception("Erro ao consultar dados do medidor %s (ip=%s).", medidor, ip)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erro ao consultar dados no Oracle: {exc}",
+        raise _internal_error(
+            "consultar dados do medidor",
+            exc,
+            ip,
+            medidor=medidor,
+            inicio=start_date,
+            fim=end_date,
+            limit=effective_limit,
         ) from exc
 
     records = _dataframe_to_records(df)
@@ -136,7 +190,7 @@ def get_medidor_dados(
         ip,
         start_date,
         end_date,
-        limit,
+        effective_limit,
         len(records),
     )
     return MedidorDataResponse(

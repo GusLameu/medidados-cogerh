@@ -50,6 +50,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         super().__init__()
 
         self._is_closing: bool = False
+        self._temp_files: set[str] = set()
         self._instructions_window: Optional[InstructionsWindow] = None
         self.protocol("WM_DELETE_WINDOW", self.close_application)
         
@@ -493,6 +494,36 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
                 f"{field_name} inválida: '{cleaned}'. Use o formato DD/MM/AAAA."
             ) from exc
 
+    def _create_temp_csv(self, df: pd.DataFrame) -> str:
+        """Cria CSV temporário com nome único e permissões restritas, rastreando-o para limpeza."""
+        fd, temp_path = tempfile.mkstemp(prefix="medidados_", suffix=".csv")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as handle:
+                df.to_csv(handle, index=False, sep=";")
+        except Exception:
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
+            raise
+        self._temp_files.add(temp_path)
+        return temp_path
+
+    def _cleanup_temp_file(self, path: str) -> None:
+        """Remove um arquivo temporário criado pelo aplicativo, se existir."""
+        if path not in self._temp_files:
+            return
+        self._temp_files.discard(path)
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+    def _cleanup_all_temp_files(self) -> None:
+        """Remove todos os arquivos temporários ainda pendentes."""
+        for path in list(self._temp_files):
+            self._cleanup_temp_file(path)
+
     def carregar_do_oracle(self) -> None:
         """Busca os dados do medidor selecionado no Oracle e inicia a analise."""
         selecionado = self._selected_medidor
@@ -511,6 +542,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
         self._set_processing_state(True)
 
         def tarefa_oracle() -> None:
+            temp_path: Optional[str] = None
             try:
                 if self._oracle_serial_map is None:
                     self._oracle_serial_map = get_medidor_serial_map()
@@ -536,12 +568,11 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
                         serial_number
                     )
 
-                temp_path = os.path.join(
-                    tempfile.gettempdir(), f"medidados_{table_name}.csv"
-                )
-                df_oracle.to_csv(temp_path, index=False, sep=";", encoding="utf-8-sig")
-                self.after(0, lambda: self.processar_caminho(temp_path))
+                temp_path = self._create_temp_csv(df_oracle)
+                self.after(0, lambda p=temp_path: self.processar_caminho(p))
             except Exception as exc:
+                if temp_path:
+                    self._cleanup_temp_file(temp_path)
                 logger.error(f"Erro ao carregar medidor do Oracle: {exc}", exc_info=True)
                 self.after(0, lambda e=exc: self._show_oracle_error(e))
 
@@ -623,6 +654,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
                 )
                 
             except Exception as e:
+                self._cleanup_temp_file(path)
                 logger.error(f"Erro no processamento: {e}")
                 self.after(0, lambda: messagebox.showerror("Erro", str(e)))
                 self.after(0, self._reset_interface)
@@ -665,6 +697,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
             )
             thread.start()
         else:
+            self._cleanup_temp_file(path)
             self._reset_interface()
     
     def _tarefa_processamento_completo(
@@ -699,6 +732,8 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
             logger.error(f"Erro no processamento completo: {e}")
             self.after(0, lambda: messagebox.showerror("Erro no Processamento", str(e)))
             self.after(0, self._reset_interface)
+        finally:
+            self._cleanup_temp_file(path)
     
     def _finalizar_carregamento(
     self,
@@ -752,6 +787,7 @@ class AppAnalise(ctk.CTk, TkinterDnD.DnDWrapper):
             return
 
         self._is_closing = True
+        self._cleanup_all_temp_files()
 
         # Neste ponto estamos encerrando a aplicação inteira.
         # Cancela callbacks pendentes antes de destruir os widgets.

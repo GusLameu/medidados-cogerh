@@ -19,7 +19,8 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
 
 ## Novidades da versão 12.0
 
-- **Arquitetura com API interna (FastAPI):** criação do backend em `api/` para centralizar o acesso ao Oracle (`ELIPSECONSULTA`) com autenticação via header `X-API-Key`, CORS configurável e endpoints padronizados (`/health`, `/medidores/tabelas`, `/medidores/seriais`, `/medidores/{medidor}/dados`).
+- **Arquitetura com API interna (FastAPI):** criação do backend em `api/` para centralizar o acesso ao Oracle (`ELIPSECONSULTA`) com autenticação via header `X-API-Key`, CORS configurável e endpoints padronizados (`/health`, `/health/live`, `/medidores/tabelas`, `/medidores/seriais`, `/medidores/{medidor}/dados`).
+- **Endurecimento de segurança da API:** rate limit em memória por IP, limites máximos de linhas e de período nas consultas, cache curto no `/health`, `/health/live` sem acesso ao Oracle, documentação interativa (`/docs`, `/redoc`, `/openapi.json`) desabilitada por padrão, erros internos sem detalhes técnicos (apenas código de referência), remoção do bypass de autenticação (`MEDIDADOS_ALLOW_NO_AUTH`), validação de identificadores Oracle e timeouts de conexão/consulta.
 - **Cliente desktop desacoplado do Oracle:** criação de `src/services/api_client.py` (usando `httpx`) mantendo a mesma interface pública de `src/services/database.py`, permitindo distribuir o cliente sem `oracledb` nem credenciais do banco.
 - **Dependências separadas:** `requirements.txt` enxuto para o cliente desktop e `requirements-api.txt` dedicado ao servidor da API.
 - **Configuração por ambiente:** `.env.example` atualizado com `MEDIDADOS_API_URL` e `MEDIDADOS_API_KEY` para o cliente e variáveis `ORACLE_*` comentadas para o servidor.
@@ -38,7 +39,9 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
 ├── requirements-api.txt   # Dependências do servidor FastAPI
 ├── tasks.md               # Plano de distribuição interna (arquitetura com API)
 ├── api/
-│   ├── main.py            # Aplicação FastAPI (/health e rotas de medidores)
+│   ├── main.py            # Aplicação FastAPI (/health, /health/live e rotas de medidores)
+│   ├── config.py          # Configurações de limites, rate limit e documentação
+│   ├── rate_limit.py      # Rate limit em memória por IP
 │   ├── schemas.py         # Schemas Pydantic de resposta
 │   ├── security.py        # Validação do header X-API-Key
 │   └── routers/
@@ -90,11 +93,13 @@ py -m venv .venv
 .venv\Scripts\activate
 ```
 
-3. Instalar as dependências do cliente:
+3. Instalar as dependências do cliente (recomendado usar o lockfile com hashes):
 
 ```bash
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.lock
 ```
+
+> `requirements.txt` declara as versões diretas; `requirements.lock` fixa também as dependências transitivas com hashes SHA-256.
 
 4. Garantir que o arquivo `Medidores - 2026.xlsx` esteja na raiz do projeto (mesmo nível de `main.py`).
 
@@ -104,6 +109,8 @@ pip install -r requirements.txt
 MEDIDADOS_API_URL=http://localhost:8000
 MEDIDADOS_API_KEY=sua-chave-interna
 ```
+
+> Fora de `localhost`, o cliente exige `https://` em `MEDIDADOS_API_URL` (a chave `X-API-Key` não trafega em texto claro). Em desenvolvimento local, `http://localhost:8000` é aceito.
 
 6. Executar a aplicação:
 
@@ -115,10 +122,10 @@ python main.py
 
 No servidor (ou máquina de desenvolvimento) com acesso ao banco Oracle:
 
-1. Instalar as dependências da API:
+1. Instalar as dependências da API (recomendado usar o lockfile com hashes):
 
 ```bash
-pip install -r requirements-api.txt
+pip install --require-hashes -r requirements-api.lock
 ```
 
 2. Configurar no `.env` do servidor as variáveis `ORACLE_*` (e `MEDIDADOS_API_KEY` se usar autenticação):
@@ -139,6 +146,25 @@ ORACLE_CLIENT_LIB_DIR=C:\oracle\instantclient-basic-23.26.4.0.0\instantclient_23
 
 ```bash
 uvicorn api.main:app --host 0.0.0.0 --port 8000
+```
+
+> Em produção, publique atrás de um proxy reverso HTTPS. Ao usar proxy reverso, configure `--proxy-headers` e `--forwarded-allow-ips` com o IP confiável do proxy para que o rate limit por IP use o IP real do cliente.
+
+## Segurança e qualidade
+
+- **Dependências reprodutíveis:** versões diretas fixadas em `requirements*.txt` e lockfiles com hashes SHA-256 (`requirements.lock`, `requirements-api.lock`); ferramentas de desenvolvimento em `requirements-dev.lock`.
+- **CI (`/.github/workflows/ci.yml`):** executa testes unitários, `pip-audit`, `bandit` e compilação sintática em cada push/PR; actions fixadas por commit SHA.
+- **Dependabot:** atualizações semanais para pip e GitHub Actions.
+- **Cliente desktop:** exige HTTPS fora de `localhost`, não segue redirecionamentos, codifica nomes de tabela na URL e remove arquivos temporários CSV com nome único ao finalizar/cancelar.
+- **Segredos:** `.env` e variantes (`.env.*`, exceto `.env.example`) são ignorados pelo Git; a chave da API nunca é registrada em log.
+
+Para rodar localmente as verificações de segurança:
+
+```bash
+pip install --require-hashes -r requirements-dev.lock
+python -m unittest discover -s tests -v
+python -m pip_audit
+python -m bandit -r api src main.py -ll -q
 ```
 
 ## Como gerar o executável (.exe)

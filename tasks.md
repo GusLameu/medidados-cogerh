@@ -8,7 +8,8 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
 - [x] Criar a estrutura do servidor em `api/` (`api/main.py`, `api/routers/medidores.py`, `api/schemas.py`, `api/security.py`).
 - [x] Reaproveitar `src/services/database.py` no servidor para executar as consultas no Oracle (`ELIPSECONSULTA`) com `oracledb` + Instant Client.
 - [x] Expor os endpoints equivalentes às funções atuais de `database.py`:
-  - `GET /health` — verificação de status da API e conexão com o Oracle (`test_connection`).
+  - `GET /health` — verificação de status da API e conexão com o Oracle (`test_connection`, com cache curto).
+  - `GET /health/live` — verificação leve de liveness, sem acesso ao Oracle.
   - `GET /medidores/tabelas` — lista de tabelas disponíveis (`list_medidor_tables`).
   - `GET /medidores/seriais` — mapa de seriais/medidores (`get_medidor_serial_map`).
   - `GET /medidores/{medidor}/dados` — consulta de dados por período (`fetch_medidor_data` com `data_inicio` e `data_fim`).
@@ -26,6 +27,11 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
 - [ ] Hospedar a API em um servidor/VM interna da empresa (com `uvicorn` / Docker / serviço Windows) que já tenha acesso à porta `1521` do Oracle.
 - [x] Garantir que o `.env` do servidor (com credenciais Oracle) nunca seja versionado no Git (`.env` está no `.gitignore`).
 - [ ] Configurar HTTPS (ou acesso via rede interna/VPN) para o endereço da API.
+- [x] Endurecimento da API (Fase 1): rate limit em memória por IP (geral e `/health`), limites máximo/padrão de linhas e período de datas, cache no `/health` + `/health/live` sem Oracle, docs/OpenAPI desabilitados por padrão, erros 500 sem vazamento de detalhes, remoção do `MEDIDADOS_ALLOW_NO_AUTH`, validação de identificadores Oracle e timeouts de conexão/consulta.
+- [x] Testes automatizados de segurança/limites da API em `tests/test_api_security.py`.
+- [x] Endurecimento do cliente desktop: HTTPS obrigatório fora de `localhost`, bloqueio de redirecionamentos, codificação de `table_name` na URL e limpeza segura de arquivos temporários CSV.
+- [x] Dependências fixadas com lockfiles e hashes SHA-256 (`requirements.lock`, `requirements-api.lock`, `requirements-dev.lock`), CI de testes/`pip-audit`/`bandit` e Dependabot configurado.
+- [x] Actions do GitHub fixadas por commit SHA e `.env.*` (exceto `.env.example`) incluído no `.gitignore`.
 
 ## 4. Empacotamento e Distribuição do Executável (`.exe`)
 - [x] Atualizar o `medidados.spec` (PyInstaller) removendo a necessidade de empacotar `instantclient_23_26` e `oracledb` (`excludes=['oracledb', 'fastapi', 'uvicorn', 'api']` e `hiddenimports` de `httpx` e `dotenv`).
