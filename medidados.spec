@@ -1,11 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
 
-from PyInstaller.utils.hooks import collect_submodules
-
 hiddenimports = [
-    *collect_submodules('tkinterdnd2'),
+    'tkinterdnd2',
+    'tkinterdnd2.TkinterDnD',
     'matplotlib.backends.backend_tkagg',
-    'mplcursors',
     'PIL._tkinter_finder',
     'httpx',
     'dotenv',
@@ -19,6 +17,9 @@ a = Analysis(
         ('logo.ico', '.'),
         ('Medidores - 2026.xlsx', '.'),
         ('src/core/column_mappings.json', 'src/core'),
+        # O .env do cliente NAO e embutido no executavel: ele e copiado para
+        # ao lado do Medidados.exe por scripts/preparar_pacote.py, garantindo
+        # que apenas URL/chave da API sejam distribuidas (sem credenciais Oracle).
     ],
     hiddenimports=hiddenimports,
     hookspath=[],
@@ -33,6 +34,7 @@ a = Analysis(
         'fastapi',
         'uvicorn',
         'api',
+        'src.services.database',
     ],
     noarchive=False,
 )

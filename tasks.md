@@ -31,17 +31,20 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
 - [x] Testes automatizados de segurança/limites da API em `tests/test_api_security.py`.
 - [x] Endurecimento do cliente desktop: HTTPS obrigatório fora de `localhost`, bloqueio de redirecionamentos, codificação de `table_name` na URL e limpeza segura de arquivos temporários CSV.
 - [x] Dependências fixadas com lockfiles e hashes SHA-256 (`requirements.lock`, `requirements-api.lock`, `requirements-dev.lock`), CI de testes/`pip-audit`/`bandit` e Dependabot configurado.
-- [x] Actions do GitHub fixadas por commit SHA e `.env.*` (exceto `.env.example`) incluído no `.gitignore`.
+- [x] Dependências de empacotamento isoladas em `requirements-build.txt`/`requirements-build.lock` (PyInstaller + dependências do cliente), sem misturar ao lock de desenvolvimento nem ao `.venv` do cliente.
+- [x] Actions do GitHub fixadas por commit SHA e `.env.*` (exceto `.env.example` e `.env.cliente.example`) incluído no `.gitignore`.
 
 ## 4. Empacotamento e Distribuição do Executável (`.exe`)
-- [x] Atualizar o `medidados.spec` (PyInstaller) removendo a necessidade de empacotar `instantclient_23_26` e `oracledb` (`excludes=['oracledb', 'fastapi', 'uvicorn', 'api']` e `hiddenimports` de `httpx` e `dotenv`).
-- [ ] Incluir apenas `Medidores - 2026.xlsx`, `logo.ico`, `src/core/column_mappings.json` e o `.env` do cliente (URL/chave da API) no pacote de distribuição.
-- [ ] Gerar o executável com `pyinstaller medidados.spec`.
+- [x] Atualizar o `medidados.spec` (PyInstaller) removendo a necessidade de empacotar `instantclient_23_26` e `oracledb` (`excludes=['oracledb', 'fastapi', 'uvicorn', 'api', 'src.services.database']` e `hiddenimports` de `httpx`, `dotenv`, `tkinterdnd2` e `PIL._tkinter_finder`).
+- [x] Carregar o `.env` do cliente por caminho explícito: ao lado do `Medidados.exe` quando congelado e na raiz do projeto em desenvolvimento.
+- [x] Incluir apenas `Medidores - 2026.xlsx`, `logo.ico`, `src/core/column_mappings.json` e o `.env` do cliente (URL/chave da API) no pacote de distribuição; `scripts/preparar_pacote.py` valida os recursos e recusa chaves Oracle/valores de exemplo.
+- [x] Gerar o executável com PyInstaller a partir de `medidados.spec` (via `instalador.bat`, lockfile com hashes e ambiente `.venv-build` isolado).
 - [ ] Testar o `Medidados.exe` em uma máquina limpa verificando:
   - [ ] Carregamento dos filtros pela planilha `Medidores - 2026.xlsx`.
   - [ ] Comunicação com a API (listagem e carga de dados por período).
   - [ ] Carga manual de arquivos CSV/Excel (fluxo legado).
-- [x] Atualizar o `instalador.bat` local (arquivo ignorado pelo Git) para a v12 com aviso sobre o `.env` leve do cliente.
+  - _Nota: smoke test local já realizado (exe abriu, respondeu e fechou; recursos e `.env` validados no pacote; sem credenciais Oracle, `oracledb`, `fastapi`, `uvicorn` ou `api`)._
+- [x] Atualizar o `instalador.bat` local (arquivo ignorado pelo Git) para usar `.venv-build`, instalar `requirements-build.lock` com hashes, compilar para `dist/Medidados`, gravar o `.env` do cliente e validar o pacote.
 
 ## 5. Documentação para Usuários
 - [x] Criar um guia rápido de uso (1 página) em `docs/GUIA_RAPIDO_USUARIOS.md` explicando:

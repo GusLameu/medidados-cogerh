@@ -79,6 +79,43 @@ class ApiClientConfigTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ApiConfig.from_env()
 
+    def test_from_env_loads_dotenv_from_client_path(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text(
+                "MEDIDADOS_API_URL=https://api.interno.local\n"
+                "MEDIDADOS_API_KEY=chave-teste\n"
+                "MEDIDADOS_API_TIMEOUT=12\n",
+                encoding="utf-8",
+            )
+            with (
+                patch.dict(os.environ, {}, clear=True),
+                patch.object(api_client, "_env_file_path", return_value=env_file),
+            ):
+                cfg = ApiConfig.from_env()
+
+        self.assertEqual(cfg.base_url, "https://api.interno.local")
+        self.assertEqual(cfg.api_key, "chave-teste")
+        self.assertEqual(cfg.timeout, 12.0)
+
+    def test_env_file_path_frozen_uses_executable_dir(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            exe_path = Path(tmp) / "Medidados.exe"
+            with (
+                patch.object(api_client.sys, "frozen", True, create=True),
+                patch.object(api_client.sys, "executable", str(exe_path)),
+            ):
+                self.assertEqual(
+                    api_client._env_file_path(),
+                    (Path(tmp) / ".env").resolve(),
+                )
+
     def test_client_disables_redirects(self) -> None:
         client = api_client._build_client(ApiConfig(base_url="https://api.interno.local"))
         try:

@@ -10,7 +10,9 @@ from __future__ import annotations
 import logging
 import math
 import os
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import quote, urlparse
 
@@ -21,6 +23,13 @@ from dotenv import load_dotenv
 logger = logging.getLogger(__name__)
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _env_file_path() -> Path:
+    """Retorna o ``.env`` do cliente (ao lado do executável quando empacotado)."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / ".env"
+    return Path(__file__).resolve().parents[2] / ".env"
 
 
 @dataclass(frozen=True)
@@ -49,7 +58,7 @@ class ApiConfig:
     @classmethod
     def from_env(cls) -> ApiConfig:
         """Carrega `MEDIDADOS_API_URL` e `MEDIDADOS_API_KEY` do `.env` / ambiente."""
-        load_dotenv()
+        load_dotenv(dotenv_path=_env_file_path())
         base_url = os.getenv("MEDIDADOS_API_URL", "").strip().rstrip("/")
         if not base_url:
             raise ValueError(

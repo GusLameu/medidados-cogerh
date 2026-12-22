@@ -39,7 +39,7 @@ jobs:
         run: python -m pip_audit --progress-spinner off --ignore-vuln CVE-2026-137940
 
       - name: Análise estática de segurança (Bandit)
-        run: python -m bandit -r api src main.py -ll -q
+        run: python -m bandit -r api src scripts main.py -ll -q
 
       - name: Compilação sintática
-        run: python -m compileall -q api src tests main.py
+        run: python -m compileall -q api src scripts tests main.py

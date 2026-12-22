@@ -35,9 +35,13 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
 ├── Medidores - 2026.xlsx  # Base de lookup de medidores (NUMERO_SERIE, TIPO, MODELO)
 ├── logo.ico               # Ícone da aplicação
 ├── .env.example           # Modelo de variáveis de ambiente (cliente e servidor)
+├── .env.cliente.example   # Modelo do .env do cliente incluído no pacote (.env.cliente)
 ├── requirements.txt       # Dependências do cliente desktop
 ├── requirements-api.txt   # Dependências do servidor FastAPI
+├── requirements-build.txt # Dependências do cliente + PyInstaller para gerar o .exe
 ├── tasks.md               # Plano de distribuição interna (arquitetura com API)
+├── scripts/
+│   └── preparar_pacote.py # Valida o build e grava o .env do cliente junto ao .exe
 ├── api/
 │   ├── main.py            # Aplicação FastAPI (/health, /health/live e rotas de medidores)
 │   ├── config.py          # Configurações de limites, rate limit e documentação
@@ -152,11 +156,11 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 
 ## Segurança e qualidade
 
-- **Dependências reprodutíveis:** versões diretas fixadas em `requirements*.txt` e lockfiles com hashes SHA-256 (`requirements.lock`, `requirements-api.lock`); ferramentas de desenvolvimento em `requirements-dev.lock`.
+- **Dependências reprodutíveis:** versões diretas fixadas em `requirements*.txt` e lockfiles com hashes SHA-256 (`requirements.lock`, `requirements-api.lock`); ferramentas de desenvolvimento em `requirements-dev.lock` e de empacotamento em `requirements-build.lock`.
 - **CI (`/.github/workflows/ci.yml`):** executa testes unitários, `pip-audit`, `bandit` e compilação sintática em cada push/PR; actions fixadas por commit SHA.
 - **Dependabot:** atualizações semanais para pip e GitHub Actions.
 - **Cliente desktop:** exige HTTPS fora de `localhost`, não segue redirecionamentos, codifica nomes de tabela na URL e remove arquivos temporários CSV com nome único ao finalizar/cancelar.
-- **Segredos:** `.env` e variantes (`.env.*`, exceto `.env.example`) são ignorados pelo Git; a chave da API nunca é registrada em log.
+- **Segredos:** `.env` e variantes (`.env.*`, exceto `.env.example` e `.env.cliente.example`) são ignorados pelo Git; a chave da API nunca é registrada em log. O `.env` do cliente distribuído contém somente `MEDIDADOS_API_URL`, `MEDIDADOS_API_KEY` e, opcionalmente, `MEDIDADOS_API_TIMEOUT`.
 
 Para rodar localmente as verificações de segurança:
 
@@ -164,28 +168,35 @@ Para rodar localmente as verificações de segurança:
 pip install --require-hashes -r requirements-dev.lock
 python -m unittest discover -s tests -v
 python -m pip_audit
-python -m bandit -r api src main.py -ll -q
+python -m bandit -r api src scripts main.py -ll -q
 ```
 
 ## Como gerar o executável (.exe)
 
-O projeto inclui um arquivo `medidados.spec` preparado para o PyInstaller.
+O projeto inclui o `medidados.spec` e o script `instalador.bat` (local, ignorado pelo Git) para gerar o pacote em `dist/Medidados/`.
 
-1. Instalar o PyInstaller:
+1. Criar o arquivo `.env.cliente` na raiz (ignorado pelo Git), contendo **somente** a configuração do cliente:
 
-```bash
-pip install pyinstaller
+```env
+MEDIDADOS_API_URL=https://api.interna.exemplo
+MEDIDADOS_API_KEY=troque-por-uma-chave-interna
+# MEDIDADOS_API_TIMEOUT=30
 ```
 
-2. Rodar o build usando o `.spec`:
+> Não coloque credenciais Oracle nesse arquivo. O `instalador.bat` valida as chaves e grava o `.env` final ao lado do `Medidados.exe`; o executável lê esse arquivo externo. O instalador usa um ambiente virtual isolado (`.venv-build`) para não misturar o PyInstaller às dependências do cliente.
 
-```bash
-pyinstaller medidados.spec
+2. Executar `instalador.bat` ou rodar manualmente:
+
+```powershell
+py -3 -m venv .venv-build
+.venv-build\Scripts\python.exe -m pip install --require-hashes -r requirements-build.lock
+.venv-build\Scripts\python.exe -m PyInstaller --noconfirm --clean medidados.spec --distpath dist
+.venv-build\Scripts\python.exe scripts\preparar_pacote.py --dist dist\Medidados --env .env.cliente
 ```
 
-3. O executável será gerado na pasta `dist/Medidados/` (Windows). Dentro dela haverá o `Medidados.exe` e os arquivos necessários.
+3. O pacote será gerado em `dist/Medidados/`, contendo o `Medidados.exe`, os recursos embutidos (`logo.ico`, `Medidores - 2026.xlsx`, `column_mappings.json`, dependências) e o `.env` do cliente ao lado do executável. Distribua a pasta completa.
 
-> Observação: o projeto usa `resource_path()` para encontrar `logo.ico` e `Medidores - 2026.xlsx` tanto em ambiente de desenvolvimento quanto no `.exe`.
+> O `medidados.spec` exclui `oracledb`, `fastapi`, `uvicorn`, `api` e `src.services.database`; credenciais Oracle e Instant Client não fazem parte do pacote. O projeto usa `resource_path()` para encontrar `logo.ico`, `Medidores - 2026.xlsx` e `column_mappings.json` tanto em desenvolvimento quanto no `.exe`. O `scripts/preparar_pacote.py` valida que os recursos existem no pacote e que o `.env` do cliente usa apenas `MEDIDADOS_API_URL`, `MEDIDADOS_API_KEY` e, opcionalmente, `MEDIDADOS_API_TIMEOUT`, recusando chaves Oracle e valores de exemplo.
 
 ## Requisitos
 
