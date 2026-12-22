@@ -25,6 +25,8 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
 - **Dependências separadas:** `requirements.txt` enxuto para o cliente desktop e `requirements-api.txt` dedicado ao servidor da API.
 - **Configuração por ambiente:** `.env.example` atualizado com `MEDIDADOS_API_URL` e `MEDIDADOS_API_KEY` para o cliente e variáveis `ORACLE_*` comentadas para o servidor.
 - **Funcionalidades acumuladas recentes (v11+):** tela de instruções integrada, detecção de anomalias no totalizado com janela dedicada, confirmação de exportação e refatoração modular da UI.
+- **Dependências atualizadas:** `pandas` 3.1.2 no cliente e `fastapi` 0.168.3 na API, com lockfiles sincronizados e PRs do Dependabot integrados à `main`.
+- **Documentação e distribuição:** central de documentos em `docs/index.html` (GitHub Pages), solicitação de hospedagem da API para a TI em `docs/SOLICITACAO_DEPLOY_API_TI.html` e guia rápido de usuários em `docs/GUIA_RAPIDO_USUARIOS.md`.
 
 ## Estrutura do projeto
 
@@ -37,9 +39,23 @@ Aplicativo desktop em Python para análise técnica de medidores de vazão da CO
 ├── .env.example           # Modelo de variáveis de ambiente (cliente e servidor)
 ├── .env.cliente.example   # Modelo do .env do cliente incluído no pacote (.env.cliente)
 ├── requirements.txt       # Dependências do cliente desktop
+├── requirements.lock      # Lockfile do cliente desktop com hashes SHA-256
 ├── requirements-api.txt   # Dependências do servidor FastAPI
+├── requirements-api.lock  # Lockfile do servidor FastAPI com hashes SHA-256
 ├── requirements-build.txt # Dependências do cliente + PyInstaller para gerar o .exe
+├── requirements-build.lock # Lockfile de empacotamento com hashes SHA-256
+├── requirements-dev.txt   # Ferramentas de desenvolvimento (testes, pip-audit, bandit)
+├── requirements-dev.lock  # Lockfile de desenvolvimento com hashes SHA-256
 ├── tasks.md               # Plano de distribuição interna (arquitetura com API)
+├── .github/workflows/
+│   ├── ci.yml             # Testes, pip-audit, bandit e compilação sintática
+│   └── pages.yml          # Publicação da central de documentos no GitHub Pages
+├── docs/
+│   ├── index.html         # Central de documentos (GitHub Pages)
+│   ├── SOLICITACAO_DEPLOY_API_TI.html # Solicitação de hospedagem da API para a TI
+│   └── GUIA_RAPIDO_USUARIOS.md # Guia rápido para usuários finais
+├── tests/
+│   └── test_api_security.py # Testes de segurança e limites da API
 ├── scripts/
 │   └── preparar_pacote.py # Valida o build e grava o .env do cliente junto ao .exe
 ├── api/
@@ -100,7 +116,7 @@ py -m venv .venv
 3. Instalar as dependências do cliente (recomendado usar o lockfile com hashes):
 
 ```bash
-pip install --require-hashes -r requirements.lock
+python -m pip install --require-hashes -r requirements.lock
 ```
 
 > `requirements.txt` declara as versões diretas; `requirements.lock` fixa também as dependências transitivas com hashes SHA-256.
@@ -129,7 +145,7 @@ No servidor (ou máquina de desenvolvimento) com acesso ao banco Oracle:
 1. Instalar as dependências da API (recomendado usar o lockfile com hashes):
 
 ```bash
-pip install --require-hashes -r requirements-api.lock
+python -m pip install --require-hashes -r requirements-api.lock
 ```
 
 2. Configurar no `.env` do servidor as variáveis `ORACLE_*` (e `MEDIDADOS_API_KEY` se usar autenticação):
@@ -157,15 +173,15 @@ uvicorn api.main:app --host 0.0.0.0 --port 8000
 ## Segurança e qualidade
 
 - **Dependências reprodutíveis:** versões diretas fixadas em `requirements*.txt` e lockfiles com hashes SHA-256 (`requirements.lock`, `requirements-api.lock`); ferramentas de desenvolvimento em `requirements-dev.lock` e de empacotamento em `requirements-build.lock`.
-- **CI (`/.github/workflows/ci.yml`):** executa testes unitários, `pip-audit`, `bandit` e compilação sintática em cada push/PR; actions fixadas por commit SHA.
-- **Dependabot:** atualizações semanais para pip e GitHub Actions.
+- **CI (`/.github/workflows/ci.yml`):** executa testes unitários, `pip-audit` (com exceção temporária para `CVE-2026-137940`, do Pillow 13.0.0, enquanto não houver versão corrigida), `bandit` e compilação sintática em cada push/PR; actions fixadas por commit SHA.
+- **Dependabot:** atualizações semanais para pip e GitHub Actions, com PRs revisados e integrados à `main`.
 - **Cliente desktop:** exige HTTPS fora de `localhost`, não segue redirecionamentos, codifica nomes de tabela na URL e remove arquivos temporários CSV com nome único ao finalizar/cancelar.
 - **Segredos:** `.env` e variantes (`.env.*`, exceto `.env.example` e `.env.cliente.example`) são ignorados pelo Git; a chave da API nunca é registrada em log. O `.env` do cliente distribuído contém somente `MEDIDADOS_API_URL`, `MEDIDADOS_API_KEY` e, opcionalmente, `MEDIDADOS_API_TIMEOUT`.
 
 Para rodar localmente as verificações de segurança:
 
 ```bash
-pip install --require-hashes -r requirements-dev.lock
+python -m pip install --require-hashes -r requirements-dev.lock
 python -m unittest discover -s tests -v
 python -m pip_audit
 python -m bandit -r api src scripts main.py -ll -q
@@ -198,6 +214,13 @@ py -3 -m venv .venv-build
 
 > O `medidados.spec` exclui `oracledb`, `fastapi`, `uvicorn`, `api` e `src.services.database`; credenciais Oracle e Instant Client não fazem parte do pacote. O projeto usa `resource_path()` para encontrar `logo.ico`, `Medidores - 2026.xlsx` e `column_mappings.json` tanto em desenvolvimento quanto no `.exe`. O `scripts/preparar_pacote.py` valida que os recursos existem no pacote e que o `.env` do cliente usa apenas `MEDIDADOS_API_URL`, `MEDIDADOS_API_KEY` e, opcionalmente, `MEDIDADOS_API_TIMEOUT`, recusando chaves Oracle e valores de exemplo.
 
+## Documentação
+
+- **Central de documentos (GitHub Pages):** [`docs/index.html`](docs/index.html) — https://guslameu.github.io/medidados-cogerh/
+- **Solicitação de hospedagem da API para a TI:** [`docs/SOLICITACAO_DEPLOY_API_TI.html`](docs/SOLICITACAO_DEPLOY_API_TI.html)
+- **Guia rápido de usuários:** [`docs/GUIA_RAPIDO_USUARIOS.md`](docs/GUIA_RAPIDO_USUARIOS.md)
+- **Plano de distribuição interna e pendências:** [`tasks.md`](tasks.md)
+
 ## Requisitos
 
 - Python 3.11 ou superior.
@@ -207,7 +230,7 @@ py -3 -m venv .venv-build
 ## Status do projeto
 
 - **Versão atual:** v12.0
-- **Foco atual:** implantação da API interna em servidor dedicado, empacotamento leve do `.exe` (sem Instant Client) e documentação rápida para os usuários (acompanhamento em `tasks.md`).
+- **Foco atual:** implantação da API interna em servidor dedicado (pendente de hospedagem e HTTPS pela TI), teste do `.exe` em máquina limpa e distribuição do pacote final (acompanhamento em `tasks.md`).
 
 ## Ideias futuras
 

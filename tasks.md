@@ -52,5 +52,5 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
   - Necessidade de estar na rede da empresa ou conectado na **VPN** para acessar a API.
   - Como filtrar por **Bacia Hidrográfica**, **Tipo de Medidor**, **Medidor** e **Período** (`DD/MM/AAAA`).
   - O que fazer caso a API esteja indisponível ou o medidor não seja encontrado.
-- [x] Publicar a central de documentos no GitHub Pages (`docs/index.html`) como menu para a solicitação de deploy da TI, checklist de segurança, guia rápido e repositório.
+- [x] Publicar a central de documentos no GitHub Pages (`docs/index.html`) como menu para a solicitação de deploy da TI, guia rápido e repositório.
 - [x] Atualizar a solicitação de deploy com variáveis de ambiente, cabeçalhos de proxy reverso, fluxo de segurança e referências ao empacotamento do cliente.
