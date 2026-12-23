@@ -45,6 +45,7 @@ Este documento descreve o plano para substituir a conexão direta ao Oracle no c
   - [ ] Comunicação com a API (listagem e carga de dados por período).
   - [ ] Carga manual de arquivos CSV/Excel (fluxo legado).
   - _Nota: smoke test local já realizado (exe abriu, respondeu e fechou; recursos e `.env` validados no pacote; sem credenciais Oracle, `oracledb`, `fastapi`, `uvicorn` ou `api`)._
+- [x] Validação local do pacote e da integração: PyInstaller 6.18.0 com lockfile, recursos conferidos, `.env` do pacote somente com chaves do cliente, ausência de `oracledb`/`fastapi`/`uvicorn`/`api`, smoke test do `.exe` (abriu e respondeu) e teste do `api_client` contra API FastAPI local (health, tabelas, seriais, dados e autenticação).
 - [x] Atualizar o `instalador.bat` local (arquivo ignorado pelo Git) para usar `.venv-build`, instalar `requirements-build.lock` com hashes, compilar para `dist/Medidados`, gravar o `.env` do cliente e validar o pacote.
 
 ## 5. Documentação para Usuários
