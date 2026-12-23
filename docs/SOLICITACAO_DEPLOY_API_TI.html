@@ -974,6 +974,10 @@
           <time datetime="2026-12-22">22/12/2026</time>
         </div>
         <div class="meta-item">
+          <strong>Última Atualização</strong>
+          <time datetime="2026-12-23">23/12/2026</time>
+        </div>
+        <div class="meta-item">
           <strong>Solicitante</strong>
           Gustavo Lameu — GEMED
         </div>
@@ -1025,6 +1029,12 @@
             <span class="callout-icon" aria-hidden="true">✓</span>
             <p>
               <strong>Permissão do banco:</strong> o usuário Oracle utilizado já possui acesso <strong>exclusivamente de leitura (<code>SELECT</code>)</strong> no esquema <code>ELIPSECONSULTA</code>. Não é necessário criar novo usuário.
+            </p>
+          </div>
+          <div class="callout callout-ok">
+            <span class="callout-icon" aria-hidden="true">✓</span>
+            <p>
+              <strong>Cliente desktop pronto (validação local):</strong> o empacotamento via PyInstaller, os lockfiles, os testes automatizados e a integração do cliente com a API (em ambiente local) já foram validados. O pacote final para distribuição será gerado pela equipe GEMED assim que a TI fornecer a URL HTTPS e a <code>MEDIDADOS_API_KEY</code> definitivas.
             </p>
           </div>
         </section>
@@ -1321,6 +1331,7 @@ curl -H "X-API-Key: &lt;MEDIDADOS_API_KEY&gt;" https://&lt;servidor-interno&gt;/
             <li><span class="box-icon" aria-hidden="true"></span><span>Confirmação de que <code>GET /health</code> retorna <code>{"status": "ok", "oracle": true}</code>.</span></li>
             <li><span class="box-icon" aria-hidden="true"></span><span>Confirmação de acessibilidade a partir das estações da rede <strong>GEMED / VPN</strong>.</span></li>
             <li><span class="box-icon" aria-hidden="true"></span><span>Envio seguro da <code>MEDIDADOS_API_KEY</code> configurada para uso no <code>.env</code> do cliente desktop.</span></li>
+            <li><span class="box-icon" aria-hidden="true"></span><span>Após o recebimento da URL e da chave, a equipe GEMED gera o pacote final do cliente, realiza o teste em máquina limpa (filtros pela planilha, consulta pela API e modo offline) e distribui a pasta com o <code>Medidados.exe</code>.</span></li>
           </ul>
         </section>
 
