@@ -1,28 +1,90 @@
-DashboardAPP/
-├── src/
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── config.py             # Configurações globais e constantes
-│   │   └── column_mappings.json  # Mapeamento de colunas
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── data_processing.py    # Lógica de processamento de dados
-│   │   └── medidor_lookup.py     # Busca de informações de medidores
-│   ├── ui/
-│   │   ├── __init__.py
-│   │   ├── app.py                # Classe principal da aplicação GUI
-│   │   ├── dashboard_window.py   # Janela do dashboard
-│   │   ├── detailed_dashboard_window.py # Janela detalhada
-│   │   └── components/
-│   │       └── confirmation_dialog.py   # Diálogo de confirmação
-│   └── utils/
+Medidados V12 — Estrutura do projeto
+====================================
+
+Raiz do repositório (medidados-cogerh/):
+├── main.py                       # Ponto de entrada da aplicação desktop
+├── medidados.spec                # Configuração do PyInstaller para gerar o .exe
+├── instalador.bat                # Script local de build (ignorado pelo Git)
+├── Medidores - 2026.xlsx         # Base de lookup de medidores (ignorado pelo Git; obrigatório no pacote)
+├── logo.ico                      # Ícone da aplicação (ignorado pelo Git; obrigatório no pacote)
+├── .env.example                  # Modelo de variáveis de ambiente (cliente e servidor)
+├── .env.cliente.example          # Modelo do .env do cliente incluído no pacote (.env.cliente)
+├── .gitignore                    # Arquivos e pastas ignorados pelo Git
+├── requirements.txt              # Dependências do cliente desktop
+├── requirements.lock             # Lockfile do cliente desktop com hashes SHA-256
+├── requirements-api.txt          # Dependências do servidor FastAPI
+├── requirements-api.lock         # Lockfile do servidor FastAPI com hashes SHA-256
+├── requirements-build.txt        # Dependências do cliente + PyInstaller para gerar o .exe
+├── requirements-build.lock       # Lockfile de empacotamento com hashes SHA-256
+├── requirements-dev.txt          # Ferramentas de desenvolvimento (pip-audit, bandit)
+├── requirements-dev.lock         # Lockfile de desenvolvimento com hashes SHA-256
+├── README.md                     # Documentação principal do projeto
+├── packages.txt                  # Este resumo da estrutura do projeto
+├── tasks.md                      # Plano de distribuição interna (arquitetura com API)
+├── .github/
+│   ├── dependabot.yml            # Atualizações semanais de dependências pip e GitHub Actions
+│   └── workflows/
+│       ├── ci.yml                # Testes, pip-audit, bandit e compilação sintática
+│       └── pages.yml             # Publicação da central de documentos no GitHub Pages
+├── api/                          # Servidor FastAPI (executado apenas no servidor com acesso ao Oracle)
+│   ├── __init__.py
+│   ├── main.py                   # Aplicação FastAPI (/health, /health/live e rotas de medidores)
+│   ├── config.py                 # Configurações de limites, rate limit e documentação
+│   ├── rate_limit.py             # Rate limit em memória por IP
+│   ├── schemas.py                # Schemas Pydantic de resposta
+│   ├── security.py               # Validação do header X-API-Key
+│   └── routers/
 │       ├── __init__.py
-│       ├── helpers.py            # Funções utilitárias
-│       └── logger.py             # Utilitário de log
-├── main.py                       # Ponto de entrada da aplicação
-├── logo.ico                      # Ícone da aplicação
-├── Medidores - 2026.xlsx         # Arquivo de dados
-├── medidados.log                 # Arquivo de log
-├── medidados.spec                # Configuração do PyInstaller
-├── README.md                     # Documentação
-└── requirements.txt              # Dependências do projeto
+│       └── medidores.py          # Endpoints /medidores/* (tabelas, seriais e dados)
+├── docs/
+│   ├── .nojekyll                 # Impede o processamento Jekyll no GitHub Pages
+│   ├── index.html                # Central de documentos (GitHub Pages)
+│   ├── SOLICITACAO_DEPLOY_API_TI.html # Solicitação de hospedagem da API para a TI
+│   └── GUIA_RAPIDO_USUARIOS.md   # Guia rápido para usuários finais
+├── scripts/
+│   ├── __init__.py
+│   └── preparar_pacote.py        # Valida o build e grava o .env do cliente junto ao .exe
+├── tests/
+│   ├── test_anomaly_detection.py # Testes de detecção de anomalias
+│   ├── test_api_client.py        # Testes do cliente HTTP (HTTPS, .env, erros)
+│   ├── test_api_security.py      # Testes de segurança e limites da API
+│   ├── test_dependency_locks.py  # Consistência entre requirements*.txt e .lock
+│   └── test_packaging.py         # Validação do .env e dos recursos do pacote
+└── src/
+    ├── core/
+    │   ├── __init__.py
+    │   ├── column_mappings.json  # Mapeamento de colunas por modelo
+    │   └── config.py             # Configurações globais (MAPA_COLUNAS, cores, modelos)
+    ├── services/
+    │   ├── __init__.py
+    │   ├── anomaly_detection.py  # Detecção de anomalias no totalizado
+    │   ├── api_client.py         # Cliente HTTP para a API interna (httpx)
+    │   ├── data_processing.py    # Carregamento, limpeza e cálculo de métricas
+    │   ├── database.py           # Integração com banco Oracle (usada no servidor da API)
+    │   └── medidor_lookup.py     # Lookup de tipo/modelo/bacia via número de série
+    ├── ui/
+    │   ├── __init__.py
+    │   ├── app.py                # Janela inicial (consulta API / drag and drop)
+    │   ├── anomalies_window.py   # Janela de análise de anomalias
+    │   ├── dashboard_window.py   # Dashboard principal (layouts completo / simplificado)
+    │   ├── detailed_dashboard_window.py # Tela de detalhamento por modelo
+    │   ├── instructions_window.py # Tela de instruções de uso
+    │   ├── components/
+    │   │   └── confirmation_dialog.py # Diálogo de confirmação
+    │   └── dashboard/
+    │       ├── __init__.py
+    │       ├── chart_builder.py  # Construção de gráficos principais
+    │       ├── hover_controller.py # Controle de hover e tooltips
+    │       ├── pie_chart_builder.py # Construção dos gráficos de rosca
+    │       ├── sidebar.py        # Barra lateral do dashboard
+    │       └── types.py          # Tipos compartilhados do dashboard
+    └── utils/
+        ├── __init__.py
+        ├── helpers.py            # Funções utilitárias (resource_path para PyInstaller)
+        └── logger.py             # Configuração de logging da aplicação
+
+Arquivos gerados/ignorados pelo Git (não versionados):
+- .env / .env.cliente            # Configuração local (cliente/servidor)
+- .venv/ / .venv-build/          # Ambientes virtuais de desenvolvimento e build
+- build/ / dist/                 # Artefatos do PyInstaller (dist/Medidados/ é o pacote distribuível)
+- medidados.log                  # Log local da aplicação
